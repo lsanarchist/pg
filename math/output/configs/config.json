@@ -1,0 +1,93 @@
+{
+    "workingName": "Maze Race - bludisko",
+    "frontendConfig": {
+        "file": "fe_config.json",
+        "sha256": "eaa0229b068f360fa6ba1f8f9d44c3d1890b86ed04db7d86601600e505e57449"
+    },
+    "gameID": "maze_race",
+    "rtp": 96.0,
+    "betDenomination": 1000,
+    "minDenomination": 10,
+    "providerNumber": 0,
+    "standardForceFile": {
+        "file": "force.json",
+        "sha256": "37c6e23e7950c327faafe67db3d4948f589f46f1f5a10df79c39bd134a0fd802"
+    },
+    "bookShelfConfig": [
+        {
+            "name": "bfs",
+            "tables": [
+                {
+                    "file": "lookUpTable_bfs_0.csv",
+                    "sha256": "b5f4475266e135c293d13d3f73f003bdbe41a899552d99f773baecac96dd597d"
+                }
+            ],
+            "cost": 1.0,
+            "rtp": 0.96,
+            "std": 2.49,
+            "bookLength": 20000,
+            "feature": false,
+            "autoEndRoundDisabled": false,
+            "buyBonus": false,
+            "maxWin": 40.0,
+            "booksFile": {
+                "file": "books_bfs.jsonl.zst",
+                "sha256": "f6aa894667c3b4379f0e739feae26fe9842a497dbc22d809abf49aa567e99979"
+            },
+            "forceFile": {
+                "file": "force_record_bfs.json",
+                "sha256": "eaf151865deed50713be2baaa28270471908fcf3ed93a128f5dc67e752be4233"
+            }
+        },
+        {
+            "name": "dfs",
+            "tables": [
+                {
+                    "file": "lookUpTable_dfs_0.csv",
+                    "sha256": "4b7cfc76ea9537a4005220ffe090e2b6d1ee0c1897d51bb78d7fd624f1a0b65a"
+                }
+            ],
+            "cost": 1.0,
+            "rtp": 0.96,
+            "std": 1.47,
+            "bookLength": 20000,
+            "feature": false,
+            "autoEndRoundDisabled": false,
+            "buyBonus": false,
+            "maxWin": 5.0,
+            "booksFile": {
+                "file": "books_dfs.jsonl.zst",
+                "sha256": "854be2a09c029bbd5e9e905c8a0255e07179d783ab4191ef28d517bc22a3c6be"
+            },
+            "forceFile": {
+                "file": "force_record_dfs.json",
+                "sha256": "e0637a7b30e8463674b8512cd1c9aaaac8272361121868b91b827645aa56a78b"
+            }
+        },
+        {
+            "name": "astar",
+            "tables": [
+                {
+                    "file": "lookUpTable_astar_0.csv",
+                    "sha256": "2d076fe8832aab2af975f017ffbd45212d12e60bbb0e27a22f064647f3bf1fa6"
+                }
+            ],
+            "cost": 1.0,
+            "rtp": 0.96,
+            "std": 1.13,
+            "bookLength": 20000,
+            "feature": false,
+            "autoEndRoundDisabled": false,
+            "buyBonus": false,
+            "maxWin": 4.0,
+            "booksFile": {
+                "file": "books_astar.jsonl.zst",
+                "sha256": "e43c04f9f6c26a480ac403a6d6c5c7e0c3eec13f3827b5e3ff0cca62251e0630"
+            },
+            "forceFile": {
+                "file": "force_record_astar.json",
+                "sha256": "7b513def5de768f5da6c96a0af4a73cab4cb63e844c96c624492814914e8a073"
+            }
+        }
+    ]
+}

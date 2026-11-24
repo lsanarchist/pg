@@ -1,0 +1,138 @@
+{
+    "cost_mapping": {
+        "bfs": 1.0,
+        "dfs": 1.0,
+        "astar": 1.0
+    },
+    "mode_fence_info": {
+        "bfs": {
+            "perfect": {
+                "hr": 754.4322897019993,
+                "rtp": 0.05302,
+                "av_win": 40.0
+            },
+            "domination": {
+                "hr": 73.74087456677236,
+                "rtp": 0.13561,
+                "av_win": 10.0
+            },
+            "clear": {
+                "hr": 19.478622212122193,
+                "rtp": 0.30803,
+                "av_win": 6.0
+            },
+            "photo": {
+                "hr": 8.57670654468684,
+                "rtp": 0.45472,
+                "av_win": 3.9
+            },
+            "basegame": {
+                "hr": 116.00928074245941,
+                "rtp": 0.00862,
+                "av_win": 1.0
+            }
+        },
+        "dfs": {
+            "perfect": {
+                "hr": 24.880573248407643,
+                "rtp": 0.20096,
+                "av_win": 5.0
+            },
+            "domination": {
+                "hr": 31.235358425737935,
+                "rtp": 0.12806,
+                "av_win": 4.0
+            },
+            "clear": {
+                "hr": 11.191725841309045,
+                "rtp": 0.25912,
+                "av_win": 2.9
+            },
+            "photo": {
+                "hr": 6.089122612787158,
+                "rtp": 0.3613,
+                "av_win": 2.2
+            },
+            "basegame": {
+                "hr": 94.6969696969697,
+                "rtp": 0.01056,
+                "av_win": 1.0
+            }
+        },
+        "astar": {
+            "perfect": {
+                "hr": 21.44082332761578,
+                "rtp": 0.18656,
+                "av_win": 4.0
+            },
+            "domination": {
+                "hr": 13.494548202526179,
+                "rtp": 0.18526,
+                "av_win": 2.5
+            },
+            "clear": {
+                "hr": 7.087436586093704,
+                "rtp": 0.26808,
+                "av_win": 1.9
+            },
+            "photo": {
+                "hr": 4.859558752065304,
+                "rtp": 0.30867000000000056,
+                "av_win": 1.5
+            },
+            "basegame": {
+                "hr": 87.48906386701663,
+                "rtp": 0.01143,
+                "av_win": 1.0
+            }
+        }
+    },
+    "hr_summary": {
+        "bfs": {},
+        "dfs": {},
+        "astar": {}
+    },
+    "av_win_summary": {
+        "bfs": {},
+        "dfs": {},
+        "astar": {}
+    },
+    "sim_count_summary": {
+        "bfs": {},
+        "dfs": {},
+        "astar": {}
+    },
+    "custom_hr_summary": {
+        "bfs": {
+            "{'tier': 'perfect'}": 766.2854983028022
+        },
+        "dfs": {
+            "{'tier': 'perfect'}": 24.662054079499626
+        },
+        "astar": {
+            "{'tier': 'perfect'}": 21.03174443814581
+        }
+    },
+    "custom_av_win_summary": {
+        "bfs": {
+            "{'tier': 'perfect'}": 174.23776055193989
+        },
+        "dfs": {
+            "{'tier': 'perfect'}": 100.48827538471093
+        },
+        "astar": {
+            "{'tier': 'perfect'}": 96.51310539797036
+        }
+    },
+    "custom_sim_count_summary": {
+        "bfs": {
+            "{'tier': 'perfect'}": 26
+        },
+        "dfs": {
+            "{'tier': 'perfect'}": 811
+        },
+        "astar": {
+            "{'tier': 'perfect'}": 951
+        }
+    }
+}

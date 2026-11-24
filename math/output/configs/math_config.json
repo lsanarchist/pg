@@ -1,0 +1,308 @@
+{
+    "game_id": "maze_race",
+    "bet_modes": [
+        {
+            "bet_mode": "bfs",
+            "cost": 1.0,
+            "rtp": 0.96,
+            "max_win": 40.0
+        },
+        {
+            "bet_mode": "dfs",
+            "cost": 1.0,
+            "rtp": 0.96,
+            "max_win": 5.0
+        },
+        {
+            "bet_mode": "astar",
+            "cost": 1.0,
+            "rtp": 0.96,
+            "max_win": 4.0
+        }
+    ],
+    "fences": [
+        {
+            "bet_mode": "bfs",
+            "fences": [
+                {
+                    "name": "perfect",
+                    "avg_win": "40.0",
+                    "hr": "754.4322897019993",
+                    "rtp": "0.05302",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 40.0,
+                        "win_range_end": 40.0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "domination",
+                    "avg_win": "10.0",
+                    "hr": "73.74087456677236",
+                    "rtp": "0.13561",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 10.0,
+                        "win_range_end": 10.0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "clear",
+                    "avg_win": "6.0",
+                    "hr": "19.478622212122193",
+                    "rtp": "0.30803",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 6.0,
+                        "win_range_end": 6.0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "photo",
+                    "avg_win": "3.9",
+                    "hr": "8.57670654468684",
+                    "rtp": "0.45472",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 3.9,
+                        "win_range_end": 3.9,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "0",
+                    "avg_win": "0",
+                    "rtp": "0",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 0,
+                        "win_range_end": 0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "basegame",
+                    "avg_win": "1.0",
+                    "hr": "116.00928074245941",
+                    "rtp": "0.00862",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 1.0,
+                        "win_range_end": 1.0,
+                        "opposite": false
+                    }
+                }
+            ]
+        },
+        {
+            "bet_mode": "dfs",
+            "fences": [
+                {
+                    "name": "perfect",
+                    "avg_win": "5.0",
+                    "hr": "24.880573248407643",
+                    "rtp": "0.20096",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 5.0,
+                        "win_range_end": 5.0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "domination",
+                    "avg_win": "4.0",
+                    "hr": "31.235358425737935",
+                    "rtp": "0.12806",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 4.0,
+                        "win_range_end": 4.0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "clear",
+                    "avg_win": "2.9",
+                    "hr": "11.191725841309045",
+                    "rtp": "0.25912",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 2.9,
+                        "win_range_end": 2.9,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "photo",
+                    "avg_win": "2.2",
+                    "hr": "6.089122612787158",
+                    "rtp": "0.3613",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 2.2,
+                        "win_range_end": 2.2,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "0",
+                    "avg_win": "0",
+                    "rtp": "0",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 0,
+                        "win_range_end": 0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "basegame",
+                    "avg_win": "1.0",
+                    "hr": "94.6969696969697",
+                    "rtp": "0.01056",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 1.0,
+                        "win_range_end": 1.0,
+                        "opposite": false
+                    }
+                }
+            ]
+        },
+        {
+            "bet_mode": "astar",
+            "fences": [
+                {
+                    "name": "perfect",
+                    "avg_win": "4.0",
+                    "hr": "21.44082332761578",
+                    "rtp": "0.18656",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 4.0,
+                        "win_range_end": 4.0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "domination",
+                    "avg_win": "2.5",
+                    "hr": "13.494548202526179",
+                    "rtp": "0.18526",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 2.5,
+                        "win_range_end": 2.5,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "clear",
+                    "avg_win": "1.9",
+                    "hr": "7.087436586093704",
+                    "rtp": "0.26808",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 1.9,
+                        "win_range_end": 1.9,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "photo",
+                    "avg_win": "1.5",
+                    "hr": "4.859558752065304",
+                    "rtp": "0.30867000000000056",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 1.5,
+                        "win_range_end": 1.5,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "0",
+                    "avg_win": "0",
+                    "rtp": "0",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 0,
+                        "win_range_end": 0,
+                        "opposite": false
+                    }
+                },
+                {
+                    "name": "basegame",
+                    "avg_win": "1.0",
+                    "hr": "87.48906386701663",
+                    "rtp": "0.01143",
+                    "identity_condition": {
+                        "search": [],
+                        "win_range_start": 1.0,
+                        "win_range_end": 1.0,
+                        "opposite": false
+                    }
+                }
+            ]
+        }
+    ],
+    "dresses": [
+        {
+            "bet_mode": "bfs",
+            "dresses": []
+        },
+        {
+            "bet_mode": "dfs",
+            "dresses": []
+        },
+        {
+            "bet_mode": "astar",
+            "dresses": []
+        }
+    ],
+    "bias": [
+        {
+            "bet_mode": "bfs",
+            "bias": [
+                {
+                    "criteria": "",
+                    "range": [
+                        0.0,
+                        0.0
+                    ],
+                    "prob": 0.0
+                }
+            ]
+        },
+        {
+            "bet_mode": "dfs",
+            "bias": [
+                {
+                    "criteria": "",
+                    "range": [
+                        0.0,
+                        0.0
+                    ],
+                    "prob": 0.0
+                }
+            ]
+        },
+        {
+            "bet_mode": "astar",
+            "bias": [
+                {
+                    "criteria": "",
+                    "range": [
+                        0.0,
+                        0.0
+                    ],
+                    "prob": 0.0
+                }
+            ]
+        }
+    ]
+}

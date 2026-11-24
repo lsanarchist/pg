@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="sk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0e18" />
+    <meta name="description" content="Maze Race – bludiskový slot v Three.js. Stav virtuálne mince na BFS, DFS alebo A* a sleduj skutočné prehľadávanie bludiska." />
+    <title>Maze Race – bludiskový slot (Three.js)</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b6f36c'/%3E%3Cpath d='M14 50V14h36v36H30V30h-8' fill='none' stroke='%23121b0c' stroke-width='6'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Maze Race">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36"><path d="M8 28V8h20v20H18V18h-4" /></svg>
+        </span>
+        <span>MAZE<i>//</i>RACE<small>BLUDISKOVÝ SLOT · THREE.JS</small></span>
+      </a>
+      <div class="round-status" aria-live="polite">
+        <span class="status-dot" id="status-dot"></span>
+        <strong id="status-text">Načítavam…</strong>
+        <span class="status-sep"></span>
+        <span id="round-label">KOLO —</span>
+      </div>
+      <div class="top-actions">
+        <div class="wallet" title="Virtuálne mince – žiadne skutočné peniaze">
+          <span class="coin" aria-hidden="true"></span>
+          <span id="balance">—</span>
+          <button id="top-up" class="wallet-add" title="Pridať 1 000 virtuálnych mincí" aria-label="Pridať 1 000 virtuálnych mincí">+</button>
+        </div>
+        <button class="ghost" id="sound-toggle" aria-pressed="false" title="Zvuk">🔇</button>
+        <button class="ghost" data-open="help-dialog">Ako hrať</button>
+        <button class="ghost" data-open="math-dialog">RTP &amp; matematika</button>
+        <button class="ghost" data-open="about-dialog">O projekte</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage" id="stage" aria-label="3D scéna automatu">
+        <div class="race-hud" id="race-hud" hidden>
+          <span>TAKT</span><strong id="tick">0</strong><span id="tick-note">jedna expanzia uzla na algoritmus</span>
+        </div>
+        <div class="result-banner" id="result" hidden aria-live="assertive">
+          <span class="result-kicker" id="result-kicker"></span>
+          <strong id="result-title"></strong>
+          <span id="result-text"></span>
+        </div>
+        <div class="stage-hints">
+          <span><kbd>Medzera</kbd> točiť / zrýchliť</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> algoritmus</span>
+          <span><kbd>←</kbd><kbd>→</kbd><kbd>W</kbd><kbd>S</kbd> kamera</span>
+          <span><kbd>C</kbd> auto-kamera</span>
+          <span>klik na valec / páku</span>
+        </div>
+        <div class="speed" role="group" aria-label="Rýchlosť animácie">
+          <span>Rýchlosť</span>
+          <button data-speed="1" class="active">1×</button>
+          <button data-speed="2">2×</button>
+          <button data-speed="4">4×</button>
+        </div>
+        <div class="loading" id="loading">
+          <div class="loader"></div>
+          <p id="loading-text">Načítavam 3D scénu a matematický model…</p>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Stávkový tiket">
+        <div class="panel-head">
+          <h2>Tvoj tiket</h2>
+          <span class="pill">VIRTUÁLNE MINCE</span>
+        </div>
+
+        <p class="eyebrow">01 · NA KOHO STAVÍŠ</p>
+        <div class="algos" id="algos" role="radiogroup" aria-label="Výber algoritmu"></div>
+
+        <p class="eyebrow">02 · VKLAD</p>
+        <div class="stake">
+          <button id="stake-minus" aria-label="Znížiť vklad">−</button>
+          <label class="stake-input"><span class="coin" aria-hidden="true"></span><input id="stake" type="number" inputmode="numeric" min="1" max="500" step="1" value="10" aria-label="Vklad v minciach" /></label>
+          <button id="stake-plus" aria-label="Zvýšiť vklad">+</button>
+        </div>
+        <div class="presets" id="presets">
+          <button data-stake="1">1</button><button data-stake="5">5</button><button data-stake="10">10</button><button data-stake="25">25</button><button data-stake="100">100</button>
+        </div>
+        <p class="error" id="stake-error" aria-live="polite"></p>
+
+        <p class="eyebrow">03 · VÝPLATNÁ TABUĽKA <span id="paytable-algo"></span></p>
+        <table class="paytable" id="paytable"></table>
+
+        <button class="spin" id="spin"><span id="spin-text">Staviť &amp; točiť</span><kbd>Medzera</kbd></button>
+
+        <div class="rtp">
+          <div>
+            <span>RTP (math-sdk)</span>
+            <strong id="rtp-value">—</strong>
+          </div>
+          <div>
+            <span>Overené v prehliadači</span>
+            <strong id="rtp-check">—</strong>
+          </div>
+          <button class="link" data-open="math-dialog">Ako sa počíta ↗</button>
+        </div>
+
+        <div class="history">
+          <div class="history-head"><h3>Posledné kolá</h3><span id="session-net"></span></div>
+          <ol id="history"></ol>
+        </div>
+      </aside>
+    </main>
+
+    <dialog id="help-dialog">
+      <button class="close" aria-label="Zavrieť">×</button>
+      <p class="eyebrow">RÝCHLY ŠTART</p>
+      <h2>Vyber. Stav. Sleduj.</h2>
+      <ol class="steps">
+        <li><b>Vyber algoritmus</b> – BFS (vlna po vrstvách), DFS (rúti sa do hĺbky) alebo A* (heuristika k cieľu). Klikni na kartu alebo priamo na valec v scéne, prípadne stlač 1 / 2 / 3.</li>
+        <li><b>Nastav vklad</b> a potiahni páku (tlačidlo, klik na páku alebo medzera). Valce sa roztočia a každý odhalí nové bludisko 11 × 11.</li>
+        <li><b>Preteky</b> – v každom takte urobí každý algoritmus presne jednu expanziu uzla. Svietiaca guľa je práve spracovaný uzol, farebné dlaždice sú preskúmané (tmavšie = hranica prehľadávania). Vyhráva ten, kto prvý expanduje cieľ s vlajkou.</li>
+        <li><b>Výplata</b> závisí od toho, ako presvedčivo tvoj algoritmus vyhral (pomer expanzií druhého a víťaza). Nájdená cesta sa vykreslí ako žiariaca trubica a bežec po nej dobehne do cieľa.</li>
+      </ol>
+      <p class="muted">Hrá sa iba s virtuálnymi mincami bez akejkoľvek hodnoty. Tlačidlo + kedykoľvek pridá ďalšie.</p>
+    </dialog>
+
+    <dialog id="math-dialog" class="wide">
+      <button class="close" aria-label="Zavrieť">×</button>
+      <p class="eyebrow">MATEMATIKA HRY · STAKE ENGINE MATH-SDK</p>
+      <h2>Ako vzniká RTP <span id="math-rtp"></span></h2>
+      <div class="math-grid">
+        <div>
+          <h3>1 · Simulácia knihy</h3>
+          <p>V <a href="https://github.com/engineio/math-sdk" target="_blank" rel="noopener">math-sdk</a> je hra <code>maze_race</code> s tromi režimami stávky (<code>bfs</code>, <code>dfs</code>, <code>astar</code>, cena 1×). Každá simulácia vygeneruje tri bludiská zo seedu odvodeného z čísla knihy, nechá skutočný BFS, DFS a A* prehľadávať a zapíše udalosti <code>reveal → race → winInfo → finalWin</code>. Spolu <span id="math-rounds"></span> kôl na režim.</p>
+        </div>
+        <div>
+          <h3>2 · Optimalizácia váh</h3>
+          <p>Rust optimalizátor zo SDK dostane pre každú úroveň výhry samostatný „fence“ s prirodzenou početnosťou zo simulácie vynásobenou spoločným faktorom λ = 96 % / prirodzené RTP. Relatívne šance úrovní teda ostanú prirodzené a lookup tabuľka vráti presne cieľové RTP.</p>
+        </div>
+        <div>
+          <h3>3 · Overenie</h3>
+          <p>SDK skontroluje formát pre RGS (SHA-256 kníh, hash výplat, risk checks 6/6). Export znovu prehrá všetky knihy a RTP vypočíta presne zlomkami. Prehliadač pred každým kolom prepočíta bludiská a behy vlastným JS enginom a porovná ich s knihou.</p>
+        </div>
+      </div>
+      <div class="table-scroll"><table class="par" id="par-table"></table></div>
+      <p class="formula">RTP = Σ (váha<sub>i</sub> × výplata<sub>i</sub>) / Σ váha<sub>i</sub> &nbsp;·&nbsp; cieľ 96 %, povolené pásmo 94–98 %</p>
+      <p class="muted" id="math-meta"></p>
+    </dialog>
+
+    <dialog id="about-dialog" class="wide">
+      <button class="close" aria-label="Zavrieť">×</button>
+      <p class="eyebrow">SEMESTRÁLNY PROJEKT · POČÍTAČOVÁ GRAFIKA 1</p>
+      <h2>Maze Race – bludiskový slot</h2>
+      <p>Téma <b>bludisko</b>: hráč stavia virtuálne mince na algoritmus, ktorý ako prvý prehľadá svoje náhodné bludisko. Scéna je celá postavená v <b>Three.js r186</b>; matematika automatu je vygenerovaná a overená nástrojom <b>math-sdk</b>.</p>
+      <div class="table-scroll">
+        <table class="features">
+          <thead><tr><th>Cvičenie</th><th>Technika Three.js</th><th>Kde v hre</th></tr></thead>
+          <tbody>
+            <tr><td>C05</td><td>Scene, PerspectiveCamera, WebGLRenderer, Mesh = Geometry + Material, OrbitControls, skybox (CubeTexture)</td><td>celá scéna, nočná obloha s mestom, otáčanie kamery myšou</td></tr>
+            <tr><td>C06</td><td>Klávesnica (KeyboardState), Timer + update(delta), riadenie pohybu vektormi</td><td>šípky / W S ovládajú kameru (Spherical), medzera zrýchli preteky, 1–3 výber</td></tr>
+            <tr><td>C07</td><td>Raycaster, prevod kurzora do NDC, zvýraznenie objektu pod kurzorom</td><td>hover a klik na valec (výber algoritmu) a na páku (spin)</td></tr>
+            <tr><td>C08</td><td>Ambient, Hemisphere, Directional, Spot a Point svetlá; Basic, Lambert, Phong, Standard, Physical materiály</td><td>reflektor nad víťazom, svietiace hľadače, neóny; dlaždice Lambert, podstavce Phong, steny Standard, páka Physical</td></tr>
+            <tr><td>C09</td><td>Import OBJ + MTL (OBJLoader, MTLLoader), CatmullRomCurve3, pohyb po krivke (getPointAt, getTangentAt), TubeGeometry</td><td>bežec (vlastný OBJ model) prebehne nájdenú cestu, cesta ako žiariaca trubica</td></tr>
+            <tr><td>C10</td><td>Tiene (PCFShadowMap, castShadow / receiveShadow), hmla (Fog)</td><td>steny vrhajú tiene do bludiska, mince a bežci tiene na podlahu, hmla v diaľke</td></tr>
+            <tr><td>navyše</td><td>InstancedMesh, CanvasTexture, CSS2DRenderer, tone mapping, environment mapa</td><td>dlaždice, steny, žiarovky a mince; procedurálne textúry; popisky nad valcami; kovové odrazy</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">Bez skutočných peňazí, nákupov ani výberov. Zdrojový kód: <code>src/</code> (Three.js), <code>math/</code> (math-sdk hra, export, PAR sheet).</p>
+    </dialog>
+
+    <noscript><p class="noscript">Hra potrebuje povolený JavaScript a WebGL 2.</p></noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

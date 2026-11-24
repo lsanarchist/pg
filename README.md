@@ -1,0 +1,139 @@
+# Maze Race – bludiskový slot
+
+Semestrálny projekt z predmetu **Počítačová grafika 1** (FEI TU v Košiciach), téma **bludisko**.
+
+Hráč stavia virtuálne mince na jeden z troch algoritmov – **BFS**, **DFS** alebo **A\*** – a sleduje,
+ktorý z nich ako prvý prehľadá svoje náhodné bludisko 11 × 11. Tri bludiská sú tri „valce“ automatu:
+po potiahnutí páky sa zdvihnú, roztočia a odhalia nové bludiská. Potom prebehnú preteky, v ktorých
+každý algoritmus urobí v každom takte presne jednu expanziu uzla. Výplata závisí od toho, ako
+presvedčivo vsadený algoritmus vyhral. Matematika automatu (RTP **96 %**) je vygenerovaná a overená
+nástrojom [Stake Engine math-sdk](https://github.com/engineio/math-sdk).
+
+> Hrá sa výhradne s virtuálnymi mincami bez akejkoľvek hodnoty – bez vkladov, nákupov a výberov.
+
+## Spustenie
+
+Požiadavky: Node.js 20.19+ alebo 24 LTS, prehliadač s WebGL 2.
+
+```bash
+npm ci          # three 0.186.1, vite 8.3.4 (rovnaké verzie ako na cvičeniach)
+npm run dev     # vývojový server → http://localhost:5173/
+npm run build   # produkčná verzia do dist/ (funguje z ľubovoľného priečinka na serveri)
+npm run verify  # overí JS engine voči knihám math-sdk a RTP všetkých režimov
+```
+
+HTML neotvárajte cez `file://` – hra načítava `public/math/maze_race.json` a OBJ model cez HTTP.
+
+## Ovládanie
+
+| Vstup | Akcia |
+|---|---|
+| klik na kartu / **klik na valec** / `1` `2` `3` | výber algoritmu (Raycaster) |
+| tlačidlo, **klik na páku** alebo `Medzera` | stávka a točenie |
+| drž `Medzera` počas pretekov | 4× zrýchlenie |
+| myš (OrbitControls) | otáčanie, približovanie a posun kamery |
+| `←` `→` / `A` `D`, `W` `S` / `↑` `↓` | otáčanie a približovanie kamery z klávesnice |
+| `C` | zapnutie / vypnutie automatickej kamery |
+| `+` `−` | vklad |
+
+## Použité techniky Three.js (r186)
+
+| Cvičenie | Technika | Kde v projekte |
+|---|---|---|
+| C05 | `Scene`, `PerspectiveCamera`, `WebGLRenderer`, Mesh = Geometry + Material, `OrbitControls`, **skybox** (`CubeTexture` zo 6 plátien) | [src/scene/World.js](src/scene/World.js), [src/scene/textures.js](src/scene/textures.js) |
+| C06 | stav klávesnice v štýle THREEx (`KeyboardState.pressed()`), `update(delta)`, pohyb kamery vektormi (`Spherical`) | [src/input/KeyboardState.js](src/input/KeyboardState.js), `World.updateKeyboard()` |
+| C07 | `Raycaster`, prevod kurzora do NDC, zvýraznenie objektu pod kurzorom, klik | `World.updatePicking()` – valce a páka |
+| C08 | `AmbientLight`, `HemisphereLight`, `DirectionalLight`, `SpotLight` (reflektor nad víťazom), `PointLight` (hľadače, neóny); `MeshBasic/Lambert/Phong/Standard/Physical` materiály | `World.buildLights()`, [src/scene/MazeReel.js](src/scene/MazeReel.js), [src/scene/Cabinet.js](src/scene/Cabinet.js) |
+| C09 | import **OBJ + MTL** (`MTLLoader`, `OBJLoader`), `CatmullRomCurve3`, pohyb po krivke (`getPointAt`, `getTangentAt`), `TubeGeometry` | `World.loadRunner()`, `MazeReel.showPath()` / `runAlongPath()` |
+| C10 | tiene (`PCFShadowMap`, `castShadow` / `receiveShadow`), hmla (`Fog`) | steny vrhajú tiene do bludiska, mince a bežci na podlahu |
+| navyše | `InstancedMesh` (dlaždice, steny, žiarovky, mince), `CanvasTexture` (všetky textúry procedurálne), `CSS2DRenderer` (popisky), tone mapping, environment mapa, `THREE.Timer` | |
+
+`THREE.Clock` je od r183 označený ako zastaraný, preto slučka používa `THREE.Timer`
+(`timer.update()` + `getDelta()`), ktorý funguje rovnako. Vlastný model bežca
+([public/models/runner/](public/models/runner/)) generuje skript `npm run model`.
+
+## Štruktúra
+
+```
+index.html                 HTML rozhranie (tiket, dialógy)
+src/
+  main.js                  štart: WebGL 2 kontrola, načítanie modelu a scény
+  core/maze.js             generátor bludiska, BFS / DFS / A*, výplatné úrovne (dvojča Python enginu)
+  core/rgs.js              lokálny "RGS": výber kola podľa váh lookup tabuľky, overenie, RTP
+  core/wallet.js           virtuálne mince v localStorage
+  scene/World.js           renderer, kamera, svetlá, tiene, hmla, Raycaster, animácie, preteky
+  scene/MazeReel.js        jeden valec: podstavec, doska, InstancedMesh dlaždice/steny, cesta, bežec
+  scene/Cabinet.js         skriňa automatu, neónový nápis, žiarovky, páka
+  scene/Coins.js           dážď mincí (fyzika)
+  scene/textures.js        procedurálne textúry a skybox
+  game/Game.js             priebeh kola (stávka → točenie → preteky → výplata)
+  ui/Hud.js                tiket, výplatná a PAR tabuľka, história
+public/
+  math/maze_race.json      export z math-sdk (váhy, úrovne, štatistiky) – 248 kB
+  models/runner/           OBJ + MTL model bežca
+math/
+  maze_race/               hra pre math-sdk (config, gamestate, optimalizácia, Python engine)
+  scripts/build_math.sh    celý matematický pipeline
+  scripts/export_web.py    overenie kníh, presné RTP, export pre web, PAR sheet
+  output/                  výstup math-sdk: publish_files pre RGS, configy, PAR.md
+scripts/verify.mjs         JS ⇔ Python ⇔ knihy, RTP v pásme 94–98 %
+```
+
+## Matematika a RTP (math-sdk)
+
+**Kolo.** Z čísla knihy sa odvodia tri seedy (Mulberry32), z nich tri bludiská 11 × 11
+(recursive backtracker + niekoľko slučiek). BFS, DFS a A\* (Manhattan heuristika) prehľadávajú
+každý svoje bludisko, jedna expanzia = jeden takt. Vyhráva najmenší počet expanzií do cieľa.
+
+**Režimy stávky** `bfs`, `dfs`, `astar` (cena 1×). Výplata vsadeného algoritmu podľa pomeru
+expanzií druhého a víťaza:
+
+| Výsledok | podmienka | BFS | DFS | A\* |
+|---|---|---|---|---|
+| Perfektný beh | víťaz bez jedinej zbytočnej expanzie | 40× | 5× | 4× |
+| Dominancia | náskok ≥ 2× | 10× | 4× | 2,5× |
+| Jasná výhra | náskok ≥ 1,4× | 6× | 2,9× | 1,9× |
+| Fotofiniš | tesná výhra | 3,9× | 2,2× | 1,5× |
+| Mŕtvy dostih | delené prvé miesto | 1× | 1× | 1× |
+
+Prirodzene vyhráva A\* asi v 47 % kôl, DFS v 33 % a BFS v 18 %, preto BFS platí najviac.
+
+**Pipeline** (`math/scripts/build_math.sh`):
+
+1. **Simulácia** – math-sdk vygeneruje 20 000 kníh na režim (`reveal → race → winInfo → finalWin`).
+   Všetky režimy zdieľajú tie isté kolá; líši sa iba výplata.
+2. **Optimalizácia** – Rust optimalizátor zo SDK dostane pre každú úroveň samostatný fence
+   s prirodzenou početnosťou zo simulácie × spoločný faktor λ = 0,96 / prirodzené RTP
+   (λ ≈ 0,98 – 1,02). Relatívne šance úrovní ostávajú prirodzené (odchýlka ≤ 2 %), lookup
+   tabuľka vráti presne cieľové RTP.
+3. **Kontroly SDK** – formát pre RGS (SHA-256 kníh, hash výplat), risk checks 6/6, `statistics_summary.json`.
+4. **Export a overenie** – všetky knihy sa znovu prehrajú Python enginom, RTP sa spočíta presne
+   zlomkami a musí ležať v pásme 94–98 %. `npm run verify` overí, že JS engine dáva bit po bite
+   rovnaké bludiská a behy. Prehliadač navyše pred každým kolom prepočíta kolo a porovná ho s knihou.
+
+| Režim | RTP (lookup tabuľka) | RTP bez váh (čistá simulácia) | Hit rate | Max. výhra |
+|---|---|---|---|---|
+| `bfs` | **96,0000 %** | 94,15 % | 19,14 % | 40× |
+| `dfs` | **96,0000 %** | 96,86 % | 33,63 % | 5× |
+| `astar` | **96,0000 %** | 97,87 % | 47,90 % | 4× |
+
+Kompletný PAR sheet: [math/output/PAR.md](math/output/PAR.md). Súbory pripravené pre RGS:
+[math/output/publish_files/](math/output/publish_files/) (`index.json`, `books_*.jsonl.zst`, `lookUpTable_*_0.csv`).
+
+**Hra v prehliadači** sa správa ako RGS: pri stávke vyberie číslo knihy kryptografickým
+generátorom s pravdepodobnosťou *váha / súčet váh* (BigInt, súčet presahuje 2⁵³), výsledok
+zaúčtuje hneď a animácia ho len odohrá. Panel „Overené v prehliadači“ ukazuje RTP prepočítané
+priamo z načítanej lookup tabuľky.
+
+### Regenerácia matematiky
+
+Potrebné: Python 3.12+, Rust/Cargo, git.
+
+```bash
+math/scripts/build_math.sh          # 20 000 kôl na režim (cca 2 min)
+math/scripts/build_math.sh 100000   # viac kôl
+```
+
+Skript stiahne math-sdk (pevný commit) do `math/.sdk/`, pripojí hru `math/maze_race`, spustí
+simuláciu, optimalizáciu, analýzu a kontroly, prepíše `public/math/` a `math/output/` a nakoniec
+spustí `npm run verify`.

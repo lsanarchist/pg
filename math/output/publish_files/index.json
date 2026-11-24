@@ -1,0 +1,22 @@
+{
+    "modes": [
+        {
+            "name": "bfs",
+            "cost": 1.0,
+            "events": "books_bfs.jsonl.zst",
+            "weights": "lookUpTable_bfs_0.csv"
+        },
+        {
+            "name": "dfs",
+            "cost": 1.0,
+            "events": "books_dfs.jsonl.zst",
+            "weights": "lookUpTable_dfs_0.csv"
+        },
+        {
+            "name": "astar",
+            "cost": 1.0,
+            "events": "books_astar.jsonl.zst",
+            "weights": "lookUpTable_astar_0.csv"
+        }
+    ]
+}

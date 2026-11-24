@@ -1,0 +1,9 @@
+node_modules/
+dist/
+math/.sdk/
+math/maze_race/library/
+__pycache__/
+*.pyc
+.DS_Store
+.claude/settings.local.json
+*.pdf
