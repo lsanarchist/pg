@@ -5,6 +5,7 @@
  *  - po dobehu sa nájdená cesta vykreslí ako TubeGeometry po CatmullRomCurve3 a bežec (OBJ model) po nej prebehne.
  */
 import * as THREE from 'three';
+
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
 const N = 11;
@@ -13,6 +14,11 @@ const BOARD_TOP = 0.3; // horná plocha dosky v lokálnych súradniciach
 const REST_Y = 1.95; // výška osi dosky v pokoji (tesne nad podstavcom)
 const LIFT_Y = 8.6; // pri točení sa doska zdvihne, aby sa mohla otočiť okolo osi X
 const IDLE = new THREE.Color('#1b2333');
+const WHITE = new THREE.Color(0xffffff);
+const GOLD_WALL = new THREE.Color(0xffc75a);
+const GOLD_PED = new THREE.Color(0x5a3c0c);
+const GOLD_GLOW = new THREE.Color(0x3a2400);
+const RUST = new THREE.Color(0x7a5642);
 
 const cellX = (u) => (u % N) - HALF;
 const cellZ = (u) => Math.floor(u / N) - HALF;
@@ -64,10 +70,8 @@ export class MazeReel {
 
   // ------------------------------------------------------------------ stavba
   buildPedestal() {
-    const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(7.9, 8.5, 1.6, 72),
-      new THREE.MeshPhongMaterial({ color: 0x1a2130, specular: 0x9fb0cc, shininess: 90 }),
-    );
+    this.pedestalMat = new THREE.MeshPhongMaterial({ color: 0x1a2130, specular: 0x9fb0cc, shininess: 90 });
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(7.9, 8.5, 1.6, 72), this.pedestalMat);
     pedestal.position.y = 0.8;
     pedestal.castShadow = true;
     pedestal.receiveShadow = true;
@@ -75,10 +79,8 @@ export class MazeReel {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(7.95, 0.13, 12, 120), this.ringMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 1.62;
-    const trim = new THREE.Mesh(
-      new THREE.TorusGeometry(8.5, 0.09, 10, 120),
-      new THREE.MeshStandardMaterial({ color: 0xc9d3e6, metalness: 1, roughness: 0.25 }),
-    );
+    this.trimMat = new THREE.MeshStandardMaterial({ color: 0xc9d3e6, metalness: 1, roughness: 0.25 });
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.09, 10, 120), this.trimMat);
     trim.rotation.x = Math.PI / 2;
     trim.position.y = 0.04;
     this.group.add(pedestal, ring, trim);
@@ -141,6 +143,7 @@ export class MazeReel {
       new THREE.MeshStandardMaterial({ map: textures.wall, roughness: 0.45, metalness: 0.35 }),
       2 * N * (N + 1),
     );
+    this.wallMat = this.walls.material;
     this.walls.castShadow = true;
     this.walls.receiveShadow = true;
     this.walls.count = 0;
@@ -421,6 +424,19 @@ export class MazeReel {
     }
     pos.needsUpdate = true;
     this.goalGlow.material.opacity = 0.4 + Math.sin(time * 3) * 0.15;
+  }
+
+  /** Bohatstvo hráča: gold → zlaté steny a podstavec, poor → hrdza a matný kov. */
+  setWealth(gold, poor) {
+    const w = this.wallMat;
+    w.color.copy(WHITE).lerp(GOLD_WALL, gold).lerp(RUST, poor * 0.75);
+    w.metalness = 0.35 + gold * 0.6 - poor * 0.25;
+    w.roughness = 0.45 - gold * 0.2 + poor * 0.4;
+    w.emissive.copy(GOLD_GLOW).multiplyScalar(gold);
+    this.trimMat.color.setHex(0xc9d3e6).lerp(GOLD_WALL, gold).lerp(RUST, poor * 0.8);
+    this.pedestalMat.color.setHex(0x1a2130).lerp(GOLD_PED, gold);
+    this.pedestalMat.specular.setHex(0x9fb0cc).lerp(GOLD_WALL, gold).multiplyScalar(1 - poor * 0.7);
+    this.baseMat.color.copy(WHITE).lerp(GOLD_WALL, gold * 0.55).multiplyScalar(1 - poor * 0.3);
   }
 
   dimLevel(dt) {

@@ -51,6 +51,7 @@
           <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> algoritmus</span>
           <span><kbd>←</kbd><kbd>→</kbd><kbd>W</kbd><kbd>S</kbd> kamera</span>
           <span><kbd>C</kbd> auto-kamera</span>
+          <span><kbd>T</kbd> pokladnica</span>
           <span>klik na valec / páku</span>
         </div>
         <div class="speed" role="group" aria-label="Rýchlosť animácie">
@@ -118,6 +119,7 @@
         <li><b>Nastav vklad</b> a potiahni páku (tlačidlo, klik na páku alebo medzera). Valce sa roztočia a každý odhalí nové bludisko 11 × 11.</li>
         <li><b>Preteky</b> – v každom takte urobí každý algoritmus presne jednu expanziu uzla. Svietiaca guľa je práve spracovaný uzol, farebné dlaždice sú preskúmané (tmavšie = hranica prehľadávania). Vyhráva ten, kto prvý expanduje cieľ s vlajkou.</li>
         <li><b>Výplata</b> závisí od toho, ako presvedčivo tvoj algoritmus vyhral (pomer expanzií druhého a víťaza). Nájdená cesta sa vykreslí ako žiariaca trubica a bežec po nej dobehne do cieľa.</li>
+        <li><b>Pokladnica</b> pred automatom ukazuje tvoje mince: kopa zlata rastie a klesá so zostatkom, pribúdajú stĺpce mincí, zlaté tehly, otvorená truhlica, poháre, drahokamy a nakoniec koruna. Pri veľkom bohatstve sa pozlátia aj bludiská a celá sála, pri chudobe zostane prach a hrdza. Klik na pokladnicu alebo kláves T ju priblíži.</li>
       </ol>
       <p class="muted">Hrá sa iba s virtuálnymi mincami bez akejkoľvek hodnoty. Tlačidlo + kedykoľvek pridá ďalšie.</p>
     </dialog>
@@ -161,6 +163,7 @@
             <tr><td>C09</td><td>Import OBJ + MTL (OBJLoader, MTLLoader), CatmullRomCurve3, pohyb po krivke (getPointAt, getTangentAt), TubeGeometry</td><td>bežec (vlastný OBJ model) prebehne nájdenú cestu, cesta ako žiariaca trubica</td></tr>
             <tr><td>C10</td><td>Tiene (PCFShadowMap, castShadow / receiveShadow), hmla (Fog)</td><td>steny vrhajú tiene do bludiska, mince a bežci tiene na podlahu, hmla v diaľke</td></tr>
             <tr><td>navyše</td><td>InstancedMesh, CanvasTexture, CSS2DRenderer, tone mapping, environment mapa</td><td>dlaždice, steny, žiarovky a mince; procedurálne textúry; popisky nad valcami; kovové odrazy</td></tr>
+            <tr><td>pokladnica</td><td>LatheGeometry, deformovaná SphereGeometry, InstancedMesh, Points (aditívne iskry, prach), dynamická CanvasTexture, PointLight, interpolácia farieb materiálov</td><td>zostatok mincí ako kopa zlata s počítadlom a hodnosťou; bohatstvo pozlacuje bludiská, podstavce, skriňu a podlahu</td></tr>
           </tbody>
         </table>
       </div>

@@ -34,6 +34,7 @@ HTML neotvárajte cez `file://` – hra načítava `public/math/maze_race.json` 
 | myš (OrbitControls) | otáčanie, približovanie a posun kamery |
 | `←` `→` / `A` `D`, `W` `S` / `↑` `↓` | otáčanie a približovanie kamery z klávesnice |
 | `C` | zapnutie / vypnutie automatickej kamery |
+| klik na pokladnicu / `T` | priblíženie pokladnice (druhý klik vráti kameru) |
 | `+` `−` | vklad |
 
 ## Použité techniky Three.js (r186)
@@ -46,7 +47,14 @@ HTML neotvárajte cez `file://` – hra načítava `public/math/maze_race.json` 
 | C08 | `AmbientLight`, `HemisphereLight`, `DirectionalLight`, `SpotLight` (reflektor nad víťazom), `PointLight` (hľadače, neóny); `MeshBasic/Lambert/Phong/Standard/Physical` materiály | `World.buildLights()`, [src/scene/MazeReel.js](src/scene/MazeReel.js), [src/scene/Cabinet.js](src/scene/Cabinet.js) |
 | C09 | import **OBJ + MTL** (`MTLLoader`, `OBJLoader`), `CatmullRomCurve3`, pohyb po krivke (`getPointAt`, `getTangentAt`), `TubeGeometry` | `World.loadRunner()`, `MazeReel.showPath()` / `runAlongPath()` |
 | C10 | tiene (`PCFShadowMap`, `castShadow` / `receiveShadow`), hmla (`Fog`) | steny vrhajú tiene do bludiska, mince a bežci na podlahu |
+| pokladnica | `LatheGeometry` (poháre), deformovaná `SphereGeometry` (kopa zlata), `InstancedMesh` (mince, tehly, drahokamy), `Points` (iskry, prach), dynamická `CanvasTexture` (počítadlo), `PointLight` v truhlici, interpolácia farieb materiálov | [src/scene/Treasury.js](src/scene/Treasury.js), `World.applyWealth()` |
 | navyše | `InstancedMesh` (dlaždice, steny, žiarovky, mince), `CanvasTexture` (všetky textúry procedurálne), `CSS2DRenderer` (popisky), tone mapping, environment mapa, `THREE.Timer` | |
+
+**Pokladnica.** Zostatok mincí je v scéne viditeľný ako poklad pred automatom. Bohatstvo
+w = log₁₀(mince) na škále 20 … 60 000 (štart 1 000 mincí ≈ stred) riadi veľkosť kopy zlata,
+stĺpce mincí, pyramídu tehiel, otváranie truhlice, poháre, drahokamy a korunu; tabuľa ukazuje
+počítadlo a hodnosť (od *Bankrot* po *Zlatý kráľ*). Pri vysokom w sa pozlátia steny bludísk,
+podstavce, skriňa aj podlaha a svetlo sa oteplí, pri nízkom w prevládne prach, hrdza a šero.
 
 `THREE.Clock` je od r183 označený ako zastaraný, preto slučka používa `THREE.Timer`
 (`timer.update()` + `getDelta()`), ktorý funguje rovnako. Vlastný model bežca
@@ -65,6 +73,7 @@ src/
   scene/MazeReel.js        jeden valec: podstavec, doska, InstancedMesh dlaždice/steny, cesta, bežec
   scene/Cabinet.js         skriňa automatu, neónový nápis, žiarovky, páka
   scene/Coins.js           dážď mincí (fyzika)
+  scene/Treasury.js        pokladnica: zostatok ako kopa zlata, hodnosť, pozlátenie sveta
   scene/textures.js        procedurálne textúry a skybox
   game/Game.js             priebeh kola (stávka → točenie → preteky → výplata)
   ui/Hud.js                tiket, výplatná a PAR tabuľka, história

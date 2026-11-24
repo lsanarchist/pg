@@ -24,10 +24,11 @@ export class Game {
     world.onReelClick = (i) => this.select(i);
     world.onLeverClick = () => this.spin();
     world.onTick = (k) => this.hud.setTick(k);
+    world.onRankChange = (rank, up) => this.rankChanged(rank, up);
 
     this.bindUi();
     this.select(this.pick, { silent: true });
-    this.hud.setBalance(this.wallet.balance);
+    this.showBalance(this.wallet.balance, true);
     this.hud.renderHistory(this.wallet);
     this.hud.setStatus('Pripravené · vyber algoritmus a potiahni páku');
     this.hud.el.roundLabel.textContent = `KOLO ${String(this.roundNo + 1).padStart(3, '0')}`;
@@ -54,7 +55,7 @@ export class Game {
     });
     document.getElementById('top-up').addEventListener('click', () => {
       this.wallet.topUp();
-      this.hud.setBalance(this.wallet.balance);
+      this.showBalance(this.wallet.balance);
       this.validateStake();
     });
     for (const b of document.querySelectorAll('.speed [data-speed]')) {
@@ -83,6 +84,8 @@ export class Game {
         if (!e.repeat && !this.busy) this.spin();
       } else if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
         this.select(Number(e.code.at(-1)) - 1);
+      } else if (e.code === 'KeyT') {
+        this.world.toggleTreasuryView();
       } else if (e.code === 'KeyC') {
         this.world.autoCamera = !this.world.autoCamera;
         this.flash(this.world.autoCamera ? 'Auto-kamera zapnutá' : 'Auto-kamera vypnutá – kamera je len tvoja');
@@ -140,6 +143,20 @@ export class Game {
     for (const b of document.querySelectorAll('.speed [data-speed]')) b.classList.toggle('active', Number(b.dataset.speed) === speed);
   }
 
+  /** Zostatok v HUD aj v 3D pokladnici pred automatom. */
+  showBalance(cents, instant = false) {
+    this.hud.setBalance(cents);
+    this.world.setBalance(cents, instant);
+  }
+
+  rankChanged(rank, up) {
+    if (up) {
+      this.world.coins.burst(this.world.treasury.top, 70);
+      this.sfx.win(false);
+    }
+    this.flash(up ? `Nová hodnosť: ${rank.name} ★` : `Pokles hodnosti: ${rank.name}`);
+  }
+
   flash(text) {
     this.hud.setStatus(text, this.busy);
     clearTimeout(this.flashTimer);
@@ -169,7 +186,7 @@ export class Game {
     // Výsledok je daný už pri stávke (ako na RGS); animácia ho iba prehrá.
     const before = this.wallet.balance;
     const payoutCents = this.wallet.settle(round, stake);
-    this.hud.setBalance(before - stake * 100);
+    this.showBalance(before - stake * 100);
 
     this.hud.setStatus(`Stávka ${stake} na ${ALGORITHMS[this.pick]} · valce sa točia…`, true);
     await this.world.spin(round);
@@ -198,7 +215,7 @@ export class Game {
     else if (!refund) this.sfx.lose();
 
     await finishPromise;
-    this.hud.setBalance(this.wallet.balance);
+    this.showBalance(this.wallet.balance);
     this.hud.renderHistory(this.wallet);
     this.hud.showRace(false);
     await this.world.wait(0.6);

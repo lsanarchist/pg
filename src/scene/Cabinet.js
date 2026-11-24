@@ -5,6 +5,11 @@ import * as THREE from 'three';
 
 const BULB_OFF = new THREE.Color('#3a2f22');
 const BULB_ON = new THREE.Color('#ffd98a');
+const GOLD = new THREE.Color(0xffc65a);
+const CHROME = new THREE.Color(0xc4cede);
+const RUST = new THREE.Color(0x6e5546);
+const PANEL = new THREE.Color(0x141a26);
+const PANEL_RICH = new THREE.Color(0x2b1c08);
 
 export class Cabinet {
   constructor(textures) {
@@ -14,6 +19,8 @@ export class Cabinet {
 
     const panelMat = new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.7, metalness: 0.3 });
     const chrome = new THREE.MeshStandardMaterial({ color: 0xc4cede, metalness: 1, roughness: 0.22 });
+    this.panelMat = panelMat;
+    this.chrome = chrome;
 
     const back = new THREE.Mesh(new THREE.BoxGeometry(76, 22, 1.2), panelMat);
     back.position.set(0, 10, -12.5);
@@ -87,6 +94,16 @@ export class Cabinet {
     this.group.add(lever);
   }
 
+  /** Pozlátenie skrine podľa bohatstva: gold, poor ∈ [0, 1]. */
+  setWealth(gold, poor) {
+    this.chrome.color.copy(CHROME).lerp(GOLD, gold).lerp(RUST, poor * 0.8);
+    this.chrome.roughness = 0.22 + poor * 0.5;
+    this.panelMat.color.lerpColors(PANEL, PANEL_RICH, gold);
+    this.panelMat.metalness = 0.3 + gold * 0.5;
+    this.panelMat.roughness = 0.7 - gold * 0.35;
+    this.bulbBoost = 1 + gold * 0.6 - poor * 0.5;
+  }
+
   async pull(world) {
     await world.tween(0.22, (t) => (this.arm.rotation.x = -0.32 + 1.35 * t * t));
     world.tween(0.6, (t) => (this.arm.rotation.x = 1.03 - 1.35 * (1 - (1 - t) ** 3)));
@@ -100,6 +117,7 @@ export class Cabinet {
       else if (this.mode === 'win') on = Math.floor(time * 8) % 2 === i % 2;
       else on = (i + Math.floor(time * 4)) % 8 < 2;
       const c = this.tmpC.copy(on ? BULB_ON : BULB_OFF);
+      if (on) c.multiplyScalar(this.bulbBoost ?? 1);
       if (this.mode === 'win' && on && this.winColor) c.lerp(this.winColor, 0.6);
       this.bulbs.setColorAt(i, c);
     }

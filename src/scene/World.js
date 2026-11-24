@@ -11,6 +11,7 @@ import { KeyboardState } from '../input/KeyboardState.js';
 import { MazeReel } from './MazeReel.js';
 import { Cabinet } from './Cabinet.js';
 import { Coins } from './Coins.js';
+import { Treasury } from './Treasury.js';
 import * as tex from './textures.js';
 
 export const ALGO_STYLE = [
@@ -20,8 +21,17 @@ export const ALGO_STYLE = [
 ];
 const REEL_X = [-17.5, 0, 17.5];
 const HOME_POS = new THREE.Vector3(0, 38, 45);
-const HOME_TARGET = new THREE.Vector3(0, 3.5, -2);
+const HOME_TARGET = new THREE.Vector3(0, 3, 0.5);
 const TICKS_PER_SECOND = 6.5;
+const TREASURY_POS = new THREE.Vector3(0, 17, 34);
+const TREASURY_TARGET = new THREE.Vector3(0, 2, 12.4);
+const FOG = new THREE.Color(0x0b0e18);
+const FOG_RICH = new THREE.Color(0x1c1407);
+const HEMI = new THREE.Color(0xa8bcff);
+const HEMI_RICH = new THREE.Color(0xffdca0);
+const FLOOR_RICH = new THREE.Color(0xffd98c);
+const FLOOR_POOR = new THREE.Color(0x8a8f99);
+const WHITE = new THREE.Color(0xffffff);
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -89,6 +99,9 @@ export class World {
     this.scene.add(this.cabinet.group);
     this.coins = new Coins();
     this.scene.add(this.coins.mesh);
+    this.treasury = new Treasury(this.textures);
+    this.scene.add(this.treasury.group);
+    this.treasury.onRankChange = (rank, up) => this.onRankChange?.(rank, up);
 
     this.reels = REEL_X.map(
       (x, i) =>
@@ -112,6 +125,10 @@ export class World {
       o.userData.lever = true;
       this.pickables.push(o);
     });
+    this.treasury.pickables.forEach((o) => {
+      o.userData.treasury = true;
+      this.pickables.push(o);
+    });
     this.bindPointer();
 
     this.timer = new THREE.Timer();
@@ -123,8 +140,9 @@ export class World {
 
   buildLights() {
     // C08: ambientné, hemisférické, smerové (s tieňom), reflektor a bodové svetlá (hľadače)
-    this.scene.add(new THREE.AmbientLight(0x8090b0, 0.35));
-    this.scene.add(new THREE.HemisphereLight(0xa8bcff, 0x2a1a10, 0.75));
+    this.ambient = new THREE.AmbientLight(0x8090b0, 0.35);
+    this.hemi = new THREE.HemisphereLight(0xa8bcff, 0x2a1a10, 0.75);
+    this.scene.add(this.ambient, this.hemi);
 
     const sun = new THREE.DirectionalLight(0xfff0dc, 2.4);
     sun.position.set(-20, 42, 26);
@@ -153,10 +171,8 @@ export class World {
   }
 
   buildFloor() {
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(420, 420),
-      new THREE.MeshStandardMaterial({ map: this.textures.floor, roughness: 0.82, metalness: 0.1 }),
-    );
+    this.floorMat = new THREE.MeshStandardMaterial({ map: this.textures.floor, roughness: 0.82, metalness: 0.1 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), this.floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     this.scene.add(floor);
@@ -197,6 +213,7 @@ export class World {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
       down = null;
       if (this.hover?.lever) this.onLeverClick?.();
+      else if (this.hover?.treasury) this.toggleTreasuryView();
       else if (this.hover?.reel !== undefined) this.onReelClick?.(this.hover.reel);
     });
   }
@@ -256,6 +273,40 @@ export class World {
 
   cameraHome(duration = 1.4) {
     this.flyCamera(this.homePosition(), HOME_TARGET, duration);
+  }
+
+  /** Pohľad zblízka na pokladnicu (klik na ňu alebo kláves T); druhý klik vráti kameru domov. */
+  toggleTreasuryView() {
+    const near = this.camera.position.distanceTo(TREASURY_POS) < 4;
+    if (near) return this.cameraHome(1.2);
+    const auto = this.autoCamera;
+    this.autoCamera = true;
+    this.flyCamera(TREASURY_POS, TREASURY_TARGET, 1.5);
+    this.autoCamera = auto;
+  }
+
+  setBalance(cents, instant = false) {
+    this.treasury.setBalance(cents, instant);
+  }
+
+  /**
+   * Bohatstvo mení celý svet: zlato (gold) pozlatí steny bludísk, podstavce, stĺpy a podlahu
+   * a otepľuje svetlo; chudoba (poor) prinesie hrdzu, matné farby a šero.
+   */
+  applyWealth(w) {
+    const gold = THREE.MathUtils.smoothstep(w, 0.6, 0.97);
+    const poor = 1 - THREE.MathUtils.smoothstep(w, 0.06, 0.4);
+    for (const r of this.reels) r.setWealth(gold, poor);
+    this.cabinet.setWealth(gold, poor);
+    this.floorMat.color.copy(WHITE).lerp(FLOOR_RICH, gold).lerp(FLOOR_POOR, poor);
+    this.floorMat.metalness = 0.1 + gold * 0.5;
+    this.floorMat.roughness = 0.82 - gold * 0.42;
+    this.hemi.color.lerpColors(HEMI, HEMI_RICH, gold);
+    this.hemi.intensity = 0.75 + gold * 0.3 - poor * 0.3;
+    this.ambient.intensity = 0.35 - poor * 0.15;
+    this.scene.fog.color.lerpColors(FOG, FOG_RICH, gold);
+    this.scene.environmentIntensity = 0.55 + gold * 0.35 - poor * 0.25;
+    this.renderer.toneMappingExposure = 1.05 + gold * 0.08 - poor * 0.15;
   }
 
   focusReel(i) {
@@ -409,6 +460,11 @@ export class World {
     for (const r of this.reels) r.update(dt, time);
     this.cabinet.update(dt, time);
     this.coins.update(dt);
+    this.treasury.update(dt, time);
+    if (Math.abs(this.treasury.w - (this.appliedW ?? -1)) > 0.002) {
+      this.appliedW = this.treasury.w;
+      this.applyWealth(this.appliedW);
+    }
     this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }
