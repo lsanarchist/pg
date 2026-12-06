@@ -56,6 +56,13 @@ export class Wallet {
     return payoutCents;
   }
 
+  /** Mince zarobené hrou v skill režimoch (nie výhra zo stávky). */
+  earn(cents) {
+    this.state.balance += cents;
+    this.state.earned = (this.state.earned ?? 0) + cents;
+    this.save();
+  }
+
   topUp() {
     this.state.balance += START_CENTS;
     this.state.granted += START_CENTS; // darované mince, nie výhra

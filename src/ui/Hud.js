@@ -10,6 +10,16 @@ const mult = (x) => `${x.toLocaleString('sk-SK', { maximumFractionDigits: 2 })}�
 const odds = (p) => (p > 0 ? `1 : ${Math.round(1 / p).toLocaleString('sk-SK')}` : '—');
 const DESCRIPTION = ['prehľadáva po vrstvách', 'rúti sa do hĺbky', 'heuristika smerom k cieľu'];
 
+/** Počty expanzií všetkých troch algoritmov – výsledok kola v číslach (menej = lepšie). */
+export function raceDetail(results, winners = []) {
+  return results
+    .map(
+      (r, i) =>
+        `<span class="${winners.includes(i) ? 'is-best' : ''}" style="--algo:${ALGO_STYLE[i].color}"><b>${ALGORITHMS[i]}</b> ${r.expansions}</span>`,
+    )
+    .join('<i>·</i>') + '<em>expanzií do cieľa</em>';
+}
+
 export class Hud {
   constructor(model) {
     this.model = model;
@@ -41,9 +51,11 @@ export class Hud {
   renderAlgos() {
     this.el.algos.innerHTML = MODES.map((mode, i) => {
       const max = Math.max(...Object.values(this.model.modes[mode].paytable));
+      const p = this.model.modes[mode].stats.tierProbability;
+      const chance = 1 - p.lose - p.tie;
       return `<button class="algo" role="radio" aria-checked="false" data-pick="${i}" style="--algo:${ALGO_STYLE[i].color}">
         <span class="algo-badge">${ALGORITHMS[i]}</span>
-        <span><b>${ALGORITHMS[i]}</b><small>${DESCRIPTION[i]} · klávesa ${i + 1}</small></span>
+        <span><b>${ALGORITHMS[i]}</b><small>${DESCRIPTION[i]} · klávesa ${i + 1}</small><small class="algo-chance">šanca na výhru ${pct(chance, 0)}</small></span>
         <span class="algo-max">výhra až<strong>${mult(max)}</strong></span>
       </button>`;
     }).join('');
@@ -104,7 +116,7 @@ export class Hud {
 
   setBusy(busy) {
     this.el.spin.disabled = busy;
-    for (const b of document.querySelectorAll('.algo, .presets button, #stake-minus, #stake-plus, #top-up')) b.disabled = busy;
+    for (const b of document.querySelectorAll('#algos .algo, .presets button, #stake-minus, #stake-plus, #top-up')) b.disabled = busy;
     this.el.stake.disabled = busy;
   }
 
@@ -117,13 +129,16 @@ export class Hud {
     this.el.tick.textContent = String(k);
   }
 
-  showResult({ kicker, title, text, win }) {
+  showResult({ kicker, title, text, win, results, winners, note }) {
     const r = this.el.result;
     r.hidden = false;
     r.classList.toggle('win', win);
     $('result-kicker').textContent = kicker;
     $('result-title').textContent = title;
     $('result-text').textContent = text;
+    $('result-detail').innerHTML = results ? raceDetail(results, winners) : '';
+    $('result-note').textContent = note ?? '';
+    $('result-note').hidden = !note;
     // reštart animácie
     r.style.animation = 'none';
     void r.offsetWidth;

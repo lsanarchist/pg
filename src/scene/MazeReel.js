@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { edgeKey } from '../core/skill.js';
 
 const N = 11;
 const HALF = (N - 1) / 2;
@@ -19,6 +20,9 @@ const GOLD_WALL = new THREE.Color(0xffc75a);
 const GOLD_PED = new THREE.Color(0x5a3c0c);
 const GOLD_GLOW = new THREE.Color(0x3a2400);
 const RUST = new THREE.Color(0x7a5642);
+const EDIT_ADD = new THREE.Color(0x5cf2ff);
+const GHOST = { add: 0x5cf2ff, remove: 0xff5c7a, bad: 0x8b94ab };
+const MAX_EDIT_MARKS = 12;
 
 const cellX = (u) => (u % N) - HALF;
 const cellZ = (u) => Math.floor(u / N) - HALF;
@@ -54,6 +58,7 @@ export class MazeReel {
     this.buildBoard(textures);
     this.buildMarkers(textures);
     this.buildSeeker();
+    this.buildEditTools();
     this.buildLabel(nickname);
     if (runnerTemplate) this.setRunner(runnerTemplate);
 
@@ -146,8 +151,47 @@ export class MazeReel {
     this.wallMat = this.walls.material;
     this.walls.castShadow = true;
     this.walls.receiveShadow = true;
+    for (let i = 0; i < this.walls.instanceMatrix.count; i++) this.walls.setColorAt(i, WHITE);
     this.walls.count = 0;
+    this.wallEdges = new Int32Array(this.walls.instanceMatrix.count).fill(-1); // inštancia → kľúč hrany
     this.pivot.add(this.walls);
+  }
+
+  /** Režim Architekt: priesvitná „ducha“ steny pod kurzorom a značky odstránených stien. */
+  buildEditTools() {
+    this.ghost = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 0.66, 0.22),
+      new THREE.MeshBasicMaterial({ color: GHOST.add, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }),
+    );
+    this.ghost.visible = false;
+    this.ghost.renderOrder = 2;
+    this.pivot.add(this.ghost);
+
+    this.gaps = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.86, 0.04, 0.12),
+      new THREE.MeshBasicMaterial({ color: EDIT_ADD, toneMapped: false }),
+      MAX_EDIT_MARKS,
+    );
+    this.gaps.count = 0;
+    this.pivot.add(this.gaps);
+
+    // Neviditeľné „sloty“ na každej vnútornej hrane (220 kvádrov veľkosti steny) – cieľ Raycastera.
+    // Lúč zasiahne prvý slot, teda presne miesto, kde sa ukáže náhľad steny, či tam stena je alebo nie.
+    this.slotEdges = [];
+    for (let u = 0; u < N * N; u++) {
+      if (u % N < N - 1) this.slotEdges.push({ u, dir: 'E' });
+      if (u < N * (N - 1)) this.slotEdges.push({ u, dir: 'S' });
+    }
+    this.slots = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.62, 0.3), new THREE.MeshBasicMaterial(), this.slotEdges.length);
+    this.slots.visible = false; // nevykresľuje sa, Raycaster viditeľnosť neberie do úvahy
+    const m = new THREE.Matrix4();
+    this.slotEdges.forEach((e, k) => {
+      const { x, z, vertical } = this.edgePlacement(e);
+      m.makeRotationY(vertical ? Math.PI / 2 : 0).setPosition(x, BOARD_TOP + 0.3, z);
+      this.slots.setMatrixAt(k, m);
+    });
+    this.slots.computeBoundingSphere();
+    this.pivot.add(this.slots);
   }
 
   buildMarkers(textures) {
@@ -237,6 +281,50 @@ export class MazeReel {
     this.runner.rotation.set(0, Math.PI / 4, 0);
   }
 
+  // ------------------------------------------------------------------ úpravy stien (Architekt)
+  /** Poloha a natočenie steny na hrane { u, dir } v lokálnych súradniciach dosky. */
+  edgePlacement(e) {
+    return e.dir === 'E'
+      ? { x: cellX(e.u) + 0.5, z: cellZ(e.u), vertical: true }
+      : { x: cellX(e.u), z: cellZ(e.u) + 0.5, vertical: false };
+  }
+
+  /**
+   * Hrana pod kurzorom. Kamera sa na dosku pozerá šikmo (~38°), takže bod zásahu na doske leží
+   * až 0,7 bunky za vrchom steny, na ktorú hráč mieri – najbližšia hrana k bodu na doske by bola susedná.
+   * Preto Raycaster testuje neviditeľné sloty v tvare steny (InstancedMesh → instanceId → hrana).
+   */
+  pickEdge(raycaster) {
+    const [hit] = raycaster.intersectObject(this.slots, false);
+    return hit ? this.slotEdges[hit.instanceId] : null;
+  }
+
+  /** kind: 'add' (nová stena), 'remove' (prerazenie), 'bad' (nepovolené) alebo null (skryť). */
+  showGhost(e, kind) {
+    this.ghost.visible = Boolean(e && kind);
+    if (!this.ghost.visible) return;
+    const { x, z, vertical } = this.edgePlacement(e);
+    this.ghost.position.set(x, BOARD_TOP + 0.3, z);
+    this.ghost.rotation.y = vertical ? Math.PI / 2 : 0;
+    this.ghost.material.color.setHex(GHOST[kind]);
+  }
+
+  /** Pridané steny sa zafarbia, prerazené miesta označí svietiaca čiara na podlahe. */
+  markEdits(edits) {
+    const added = new Set(edits.filter((e) => e.added).map((e) => edgeKey(e.edge)));
+    for (let i = 0; i < this.walls.count; i++) this.walls.setColorAt(i, added.has(this.wallEdges[i]) ? EDIT_ADD : WHITE);
+    this.walls.instanceColor.needsUpdate = true;
+    const removed = edits.filter((e) => !e.added).slice(0, MAX_EDIT_MARKS);
+    const m = this.tmpM;
+    removed.forEach((e, k) => {
+      const { x, z, vertical } = this.edgePlacement(e.edge);
+      m.makeRotationY(vertical ? Math.PI / 2 : 0).setPosition(x, BOARD_TOP + 0.1, z);
+      this.gaps.setMatrixAt(k, m);
+    });
+    this.gaps.count = removed.length;
+    this.gaps.instanceMatrix.needsUpdate = true;
+  }
+
   // ------------------------------------------------------------------ dáta kola
   setMaze(maze, result) {
     this.maze = maze;
@@ -245,20 +333,25 @@ export class MazeReel {
     const m = new THREE.Matrix4();
     const rot = new THREE.Matrix4().makeRotationY(Math.PI / 2);
     const wallY = BOARD_TOP + 0.28;
-    const put = (x, z, vertical) => {
+    const put = (x, z, vertical, key) => {
       m.makeTranslation(x, wallY, z);
       if (vertical) m.multiply(rot);
+      this.wallEdges[i] = key;
+      this.walls.setColorAt(i, WHITE);
       this.walls.setMatrixAt(i++, m);
     };
     for (let u = 0; u < N * N; u++) {
       const x = cellX(u);
       const z = cellZ(u);
       const w = maze.walls[u];
-      if (w & 1) put(x, z - 0.5, false);
-      if (w & 8) put(x - 0.5, z, true);
-      if (Math.floor(u / N) === N - 1 && w & 4) put(x, z + 0.5, false);
-      if (u % N === N - 1 && w & 2) put(x + 0.5, z, true);
+      // vnútorné steny dostanú kľúč hrany (N steny bunky u = S hrana bunky u−N, W stena = E hrana u−1)
+      if (w & 1) put(x, z - 0.5, false, u >= N ? edgeKey({ u: u - N, dir: 'S' }) : -1);
+      if (w & 8) put(x - 0.5, z, true, u % N ? edgeKey({ u: u - 1, dir: 'E' }) : -1);
+      if (Math.floor(u / N) === N - 1 && w & 4) put(x, z + 0.5, false, -1);
+      if (u % N === N - 1 && w & 2) put(x + 0.5, z, true, -1);
     }
+    this.walls.instanceColor.needsUpdate = true;
+    this.gaps.count = 0;
     this.walls.count = i;
     this.walls.instanceMatrix.needsUpdate = true;
     this.walls.computeBoundingSphere();

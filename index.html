@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b0e18" />
-    <meta name="description" content="Maze Race – bludiskový slot v Three.js. Stav virtuálne mince na BFS, DFS alebo A* a sleduj skutočné prehľadávanie bludiska." />
-    <title>Maze Race – bludiskový slot (Three.js)</title>
+    <meta name="description" content="Maze Race – preteky algoritmov BFS, DFS a A* v bludisku (Three.js): slot naslepo, prognóza a stavba bludísk." />
+    <title>Maze Race – preteky algoritmov v bludisku (Three.js)</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b6f36c'/%3E%3Cpath d='M14 50V14h36v36H30V30h-8' fill='none' stroke='%23121b0c' stroke-width='6'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
@@ -41,18 +41,36 @@
         <div class="race-hud" id="race-hud" hidden>
           <span>TAKT</span><strong id="tick">0</strong><span id="tick-note">jedna expanzia uzla na algoritmus</span>
         </div>
+        <div class="countdown" id="countdown" hidden aria-live="off">
+          <span>ČAS NA TIP</span><strong id="countdown-num">20</strong>
+          <i><b id="countdown-bar"></b></i>
+        </div>
         <div class="result-banner" id="result" hidden aria-live="assertive">
           <span class="result-kicker" id="result-kicker"></span>
           <strong id="result-title"></strong>
           <span id="result-text"></span>
+          <span class="result-detail" id="result-detail"></span>
+          <span class="result-note" id="result-note" hidden></span>
+        </div>
+        <div class="legend" aria-label="Legenda farieb bludiska">
+          <p>ČO VIDÍŠ NA DOSKE</p>
+          <span><i class="sw sw-idle"></i>ešte neprehľadané</span>
+          <span><i class="sw sw-frontier"></i>hranica – čaká v rade</span>
+          <span><i class="sw sw-visited"></i>expandované (1 takt = 1 uzol)</span>
+          <span><i class="sw sw-seeker"></i>práve spracúva</span>
+          <span><i class="sw sw-path"></i>nájdená cesta</span>
+          <span data-modes="architect" hidden><i class="sw sw-edit"></i>tvoja úprava</span>
         </div>
         <div class="stage-hints">
-          <span><kbd>Medzera</kbd> točiť / zrýchliť</span>
+          <span data-modes="slot"><kbd>Medzera</kbd> točiť / zrýchliť</span>
+          <span data-modes="forecast" hidden><kbd>Medzera</kbd> nové bludiská / zrýchliť</span>
+          <span data-modes="architect" hidden><kbd>Medzera</kbd> bludiská / štart</span>
           <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> algoritmus</span>
+          <span data-modes="architect" hidden>klik na hranu = stena ↔ priechod · <kbd>Ctrl</kbd><kbd>Z</kbd> späť</span>
           <span><kbd>←</kbd><kbd>→</kbd><kbd>W</kbd><kbd>S</kbd> kamera</span>
           <span><kbd>C</kbd> auto-kamera</span>
           <span><kbd>T</kbd> pokladnica</span>
-          <span>klik na valec / páku</span>
+          <span data-modes="slot forecast">klik na valec / páku</span>
         </div>
         <div class="speed" role="group" aria-label="Rýchlosť animácie">
           <span>Rýchlosť</span>
@@ -66,10 +84,28 @@
         </div>
       </section>
 
-      <aside class="panel" aria-label="Stávkový tiket">
+      <aside class="panel" aria-label="Ovládací panel">
+        <nav class="modes" role="tablist" aria-label="Režim hry">
+          <button role="tab" data-mode-tab="slot" aria-selected="true"><b>Slot</b><small>náhoda</small></button>
+          <button role="tab" data-mode-tab="forecast" aria-selected="false"><b>Prognóza</b><small>čítanie</small></button>
+          <button role="tab" data-mode-tab="architect" aria-selected="false"><b>Architekt</b><small>stavba</small></button>
+        </nav>
+        <div class="ladder" aria-label="Od náhody k skillu">
+          <div class="ladder-meter"><span>NÁHODA</span><i></i><i></i><i></i><span>SKILL</span></div>
+          <p data-modes="slot">Pred rozhodnutím <b>nevidíš nič</b> – bludiská sa odhalia až po stávke. Rozhoduje vyžrebovaná kniha.</p>
+          <p data-modes="forecast" hidden>Pred rozhodnutím <b>vidíš všetky tri bludiská</b>. Rozhoduje, ako dobre ich prečítaš.</p>
+          <p data-modes="architect" hidden>Bludiská <b>vidíš a smieš meniť</b>. Rozhoduje, či rozumieš, ako algoritmy prehľadávajú.</p>
+        </div>
+
+        <section data-modes="slot">
         <div class="panel-head">
           <h2>Tvoj tiket</h2>
-          <span class="pill">VIRTUÁLNE MINCE</span>
+          <span class="pill">HAZARD · VIRTUÁLNE MINCE</span>
+        </div>
+        <div class="explain">
+          <b>Prečo je to hazard?</b> Kolo sa vyžrebuje z knihy math-sdk v momente stávky a bludiská uvidíš až potom.
+          Tvoje rozhodnutie výsledok nijako neovplyvní – dlhodobo automat vráti 96 % vkladov. Tie isté preteky
+          s otvorenými kartami hráš v režime <button class="link-inline" data-goto="forecast">Prognóza</button>.
         </div>
 
         <p class="eyebrow">01 · NA KOHO STAVÍŠ</p>
@@ -107,13 +143,82 @@
           <div class="history-head"><h3>Posledné kolá</h3><span id="session-net"></span></div>
           <ol id="history"></ol>
         </div>
+        </section>
+
+        <section data-modes="forecast" hidden>
+          <div class="panel-head">
+            <h2>Prognóza</h2>
+            <span class="pill">SKILL · BEZ STÁVKY</span>
+          </div>
+          <div class="score-strip">
+            <div><span>Skóre</span><strong id="fc-score">0</strong></div>
+            <div><span>Séria</span><strong id="fc-streak">0</strong></div>
+            <div><span>Najdlhšia</span><strong id="fc-best">0</strong></div>
+          </div>
+          <p class="eyebrow">01 · PREČÍTAJ BLUDISKÁ</p>
+          <ul class="hints" id="fc-hints"></ul>
+          <p class="eyebrow">02 · TIPNI VÍŤAZA <span>· 20 s po odhalení</span></p>
+          <div class="algos" id="fc-algos" role="radiogroup" aria-label="Tip na víťaza"></div>
+          <button class="spin" id="fc-start"><span id="fc-start-text">Odhaliť nové bludiská</span><kbd>Medzera</kbd></button>
+          <p class="skill-acc" id="fc-acc"></p>
+          <p class="muted small">Body: úroveň víťazstva × bonus algoritmu × séria (+25 % za každý trafený tip za sebou) + 2 body za každú ušetrenú sekundu. 10 bodov = 1 minca do pokladnice.</p>
+          <div class="history">
+            <div class="history-head"><h3>Posledné prognózy</h3></div>
+            <ol id="fc-history" class="skill-history"></ol>
+          </div>
+        </section>
+
+        <section data-modes="architect" hidden>
+          <div class="panel-head">
+            <h2>Architekt</h2>
+            <span class="pill">SKILL · PUZZLE</span>
+          </div>
+          <div class="score-strip">
+            <div><span>Skóre</span><strong id="ar-score">0</strong></div>
+            <div><span>Najlepšia stavba</span><strong id="ar-best">0</strong></div>
+            <div><span>Výhry</span><strong id="ar-rounds">0</strong></div>
+          </div>
+          <p class="eyebrow">01 · VYBER ŠAMPIÓNA</p>
+          <div class="algos" id="ar-algos" role="radiogroup" aria-label="Šampión"></div>
+          <p class="eyebrow">02 · PRESTAVAJ BLUDISKÁ</p>
+          <div class="budget" id="ar-budget"></div>
+          <p class="explain" id="ar-edit-hint" hidden>
+            Klikni na <b>hranu medzi dvoma bunkami</b> na ktorejkoľvek doske: stena sa zmení na priechod a naopak.
+            Prerazením skrátiš cestu svojmu šampiónovi, stenou zavedieš súpera do slepej uličky. Cieľ musí ostať
+            dosiahnuteľný. Počty expanzií uvidíš až v pretekoch.
+          </p>
+          <div class="edit-actions">
+            <button class="ghost" id="ar-undo">↶ Späť</button>
+            <button class="ghost" id="ar-reset">Zrušiť všetko</button>
+          </div>
+          <button class="spin" id="ar-start"><span id="ar-start-text">Nové bludiská</span><kbd>Medzera</kbd></button>
+          <p class="muted small">Body: úroveň víťazstva × bonus algoritmu + 60 za každú nevyužitú úpravu. Po pretekoch uvidíš, ako by to dopadlo bez tvojich úprav.</p>
+          <div class="history">
+            <div class="history-head"><h3>Posledné stavby</h3></div>
+            <ol id="ar-history" class="skill-history"></ol>
+          </div>
+        </section>
       </aside>
     </main>
 
     <dialog id="help-dialog">
       <button class="close" aria-label="Zavrieť">×</button>
       <p class="eyebrow">RÝCHLY ŠTART</p>
-      <h2>Vyber. Stav. Sleduj.</h2>
+      <h2>Tri režimy – od náhody k skillu</h2>
+      <p>Vo všetkých režimoch súťažia tri algoritmy, každý vo vlastnom bludisku 11 × 11. V každom takte urobí každý
+        presne <b>jednu expanziu uzla</b>; vyhráva ten, kto prvý expanduje cieľ. Menej expanzií = lepšie bludisko pre
+        daný algoritmus. Líšia sa tým, <b>čo vieš pred rozhodnutím</b>:</p>
+      <div class="table-scroll">
+        <table class="features">
+          <thead><tr><th>Režim</th><th>Čo vieš</th><th>Čo rozhoduje</th></tr></thead>
+          <tbody>
+            <tr><td><b>Slot</b></td><td>nič – bludiská sa odhalia po stávke</td><td>náhoda (kniha math-sdk), RTP 96 %</td></tr>
+            <tr><td><b>Prognóza</b></td><td>vidíš všetky tri bludiská, 20 s na tip</td><td>čítanie bludísk, séria tipov</td></tr>
+            <tr><td><b>Architekt</b></td><td>vidíš a 3 hrany smieš prestavať</td><td>pochopenie, ako algoritmy prehľadávajú</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Slot krok za krokom</h3>
       <ol class="steps">
         <li><b>Vyber algoritmus</b> – BFS (vlna po vrstvách), DFS (rúti sa do hĺbky) alebo A* (heuristika k cieľu). Klikni na kartu alebo priamo na valec v scéne, prípadne stlač 1 / 2 / 3.</li>
         <li><b>Nastav vklad</b> a potiahni páku (tlačidlo, klik na páku alebo medzera). Valce sa roztočia a každý odhalí nové bludisko 11 × 11.</li>
@@ -121,7 +226,19 @@
         <li><b>Výplata</b> závisí od toho, ako presvedčivo tvoj algoritmus vyhral (pomer expanzií druhého a víťaza). Nájdená cesta sa vykreslí ako žiariaca trubica a bežec po nej dobehne do cieľa.</li>
         <li><b>Pokladnica</b> pred automatom ukazuje tvoje mince: kopa zlata rastie a klesá so zostatkom, pribúdajú stĺpce mincí, zlaté tehly, otvorená truhlica, poháre, drahokamy a nakoniec koruna. Pri veľkom bohatstve sa pozlátia aj bludiská a celá sála, pri chudobe zostane prach a hrdza. Klik na pokladnicu alebo kláves T ju priblíži.</li>
       </ol>
-      <p class="muted">Hrá sa iba s virtuálnymi mincami bez akejkoľvek hodnoty. Tlačidlo + kedykoľvek pridá ďalšie.</p>
+      <h3>Prognóza</h3>
+      <ol class="steps">
+        <li><b>Odhaľ bludiská</b> (tlačidlo, páka alebo medzera). Valce sa roztočia, ale nič sa nestavia.</li>
+        <li><b>Prečítaj ich</b> – máš 20 sekúnd. BFS prehľadá všetko bližšie ako cieľ, DFS skúša smery ↑ → ↓ ←, A* ťahá doprava dole k cieľu.</li>
+        <li><b>Tipni víťaza</b> (1 / 2 / 3 alebo klik na valec). Trafený tip dáva body podľa úrovne víťazstva; za menej častého víťaza (BFS ×2,5, DFS ×1,5) a za sériu trafených tipov viac.</li>
+      </ol>
+      <h3>Architekt</h3>
+      <ol class="steps">
+        <li><b>Vyber šampióna</b> a odhaľ bludiská.</li>
+        <li><b>Prestavaj</b> – klik na hranu medzi bunkami na ľubovoľnej doske zmení stenu na priechod a naopak (max. 3 úpravy, cieľ musí ostať dosiahnuteľný). Priesvitná stena ukazuje, čo klik urobí: modrá = nová stena, červená = prerazenie.</li>
+        <li><b>Spusti preteky</b>. Body podľa toho, ako presvedčivo tvoj šampión vyhral, plus bonus za nevyužité úpravy. Výsledok ukáže aj porovnanie s pôvodnými bludiskami.</li>
+      </ol>
+      <p class="muted">Body zo skill režimov sa menia na mince (10 bodov = 1 minca) v tej istej pokladnici. Hrá sa iba s virtuálnymi mincami bez akejkoľvek hodnoty. Tlačidlo + kedykoľvek pridá ďalšie.</p>
     </dialog>
 
     <dialog id="math-dialog" class="wide">
@@ -151,7 +268,7 @@
       <button class="close" aria-label="Zavrieť">×</button>
       <p class="eyebrow">SEMESTRÁLNY PROJEKT · POČÍTAČOVÁ GRAFIKA 1</p>
       <h2>Maze Race – bludiskový slot</h2>
-      <p>Téma <b>bludisko</b>: hráč stavia virtuálne mince na algoritmus, ktorý ako prvý prehľadá svoje náhodné bludisko. Scéna je celá postavená v <b>Three.js r186</b>; matematika automatu je vygenerovaná a overená nástrojom <b>math-sdk</b>.</p>
+      <p>Téma <b>bludisko</b>: tri algoritmy (BFS, DFS, A*) súťažia, ktorý ako prvý prehľadá svoje bludisko. Hra má tri režimy na škále od náhody k skillu: <b>Slot</b> (stávka naslepo, matematika automatu vygenerovaná a overená nástrojom <b>math-sdk</b>), <b>Prognóza</b> (tip až po prečítaní bludísk) a <b>Architekt</b> (úprava stien pred pretekmi). Scéna je celá postavená v <b>Three.js r186</b>.</p>
       <div class="table-scroll">
         <table class="features">
           <thead><tr><th>Cvičenie</th><th>Technika Three.js</th><th>Kde v hre</th></tr></thead>
@@ -163,6 +280,7 @@
             <tr><td>C09</td><td>Import OBJ + MTL (OBJLoader, MTLLoader), CatmullRomCurve3, pohyb po krivke (getPointAt, getTangentAt), TubeGeometry</td><td>bežec (vlastný OBJ model) prebehne nájdenú cestu, cesta ako žiariaca trubica</td></tr>
             <tr><td>C10</td><td>Tiene (PCFShadowMap, castShadow / receiveShadow), hmla (Fog)</td><td>steny vrhajú tiene do bludiska, mince a bežci tiene na podlahu, hmla v diaľke</td></tr>
             <tr><td>navyše</td><td>InstancedMesh, CanvasTexture, CSS2DRenderer, tone mapping, environment mapa</td><td>dlaždice, steny, žiarovky a mince; procedurálne textúry; popisky nad valcami; kovové odrazy</td></tr>
+            <tr><td>Architekt</td><td>Raycaster na neviditeľné sloty hrán (InstancedMesh, instanceId → hrana bludiska), priesvitný MeshBasicMaterial (depthWrite: false), setColorAt na InstancedMesh, prepočet grafu po úprave</td><td>klik na hranu medzi bunkami postaví alebo prerazí stenu; náhľad úpravy pod kurzorom; zafarbené nové steny a svietiace priechody</td></tr>
             <tr><td>pokladnica</td><td>LatheGeometry, deformovaná SphereGeometry, InstancedMesh, Points (aditívne iskry, prach), dynamická CanvasTexture, PointLight, interpolácia farieb materiálov</td><td>zostatok mincí ako kopa zlata s počítadlom a hodnosťou; bohatstvo pozlacuje bludiská, podstavce, skriňu a podlahu</td></tr>
           </tbody>
         </table>

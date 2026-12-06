@@ -1,7 +1,8 @@
 /**
- * Riadenie hry: výber algoritmu a vkladu → výber knihy (RGS) → overenie → animácia v 3D → výplata.
+ * Režim Slot (hazard): výber algoritmu a vkladu → výber knihy (RGS) → overenie → animácia v 3D → výplata.
+ * Obsahuje aj spoločné ovládanie (peňaženka, zvuk, rýchlosť, dialógy, kamera), ktoré využívajú všetky režimy.
  */
-import { ALGORITHMS, MODES, playRound } from '../core/maze.js';
+import { ALGORITHMS, MODES } from '../core/maze.js';
 import { TIER_LABEL } from '../core/rgs.js';
 import { MAX_STAKE, Wallet, formatCoins } from '../core/wallet.js';
 import { Hud } from '../ui/Hud.js';
@@ -21,21 +22,29 @@ export class Game {
     this.pick = Number(localStorage.getItem(PICK_KEY) ?? 2);
     if (!(this.pick >= 0 && this.pick <= 2)) this.pick = 2;
 
-    world.onReelClick = (i) => this.select(i);
-    world.onLeverClick = () => this.spin();
     world.onTick = (k) => this.hud.setTick(k);
     world.onRankChange = (rank, up) => this.rankChanged(rank, up);
 
     this.bindUi();
-    this.select(this.pick, { silent: true });
+    this.hud.setPick(this.pick);
     this.showBalance(this.wallet.balance, true);
     this.hud.renderHistory(this.wallet);
-    this.hud.setStatus('Pripravené · vyber algoritmus a potiahni páku');
-    this.hud.el.roundLabel.textContent = `KOLO ${String(this.roundNo + 1).padStart(3, '0')}`;
+  }
 
-    // Ukážka: bludiská mimo publikovaných kníh, len na prilákanie pozornosti pred prvou stávkou
-    const demo = playRound(model.rounds + 1 + Math.floor(Math.random() * 1e6));
-    world.attract(demo);
+  // ------------------------------------------------------------------ rozhranie režimu (Modes)
+  activate() {
+    this.world.onReelClick = (i) => this.select(i);
+    this.world.onLeverClick = () => this.spin();
+    this.select(this.pick, { silent: true });
+    this.validateStake();
+    this.hud.setStatus('Slot · vyber algoritmus a potiahni páku');
+    this.hud.el.roundLabel.textContent = `KOLO ${String(this.roundNo + 1).padStart(3, '0')}`;
+  }
+
+  deactivate() {}
+
+  primary() {
+    this.spin();
   }
 
   bindUi() {
@@ -79,19 +88,15 @@ export class Game {
 
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (!e.repeat && !this.busy) this.spin();
-      } else if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
-        this.select(Number(e.code.at(-1)) - 1);
-      } else if (e.code === 'KeyT') {
+      const slot = this.modes?.current === 'slot';
+      if (e.code === 'KeyT') {
         this.world.toggleTreasuryView();
       } else if (e.code === 'KeyC') {
         this.world.autoCamera = !this.world.autoCamera;
         this.flash(this.world.autoCamera ? 'Auto-kamera zapnutá' : 'Auto-kamera vypnutá – kamera je len tvoja');
-      } else if (e.key === '+' || e.code === 'NumpadAdd') {
+      } else if (slot && (e.key === '+' || e.code === 'NumpadAdd')) {
         this.setStake(this.stake + this.stakeStep(1));
-      } else if (e.key === '-' || e.code === 'NumpadSubtract') {
+      } else if (slot && (e.key === '-' || e.code === 'NumpadSubtract')) {
         this.setStake(this.stake - this.stakeStep(-1));
       }
     });
@@ -143,6 +148,14 @@ export class Game {
     for (const b of document.querySelectorAll('.speed [data-speed]')) b.classList.toggle('active', Number(b.dataset.speed) === speed);
   }
 
+  /** Mince zarobené v skill režimoch (body / 10) – pripíšu sa do tej istej pokladnice. */
+  earn(cents) {
+    if (cents <= 0) return;
+    this.wallet.earn(cents);
+    this.showBalance(this.wallet.balance);
+    this.validateStake();
+  }
+
   /** Zostatok v HUD aj v 3D pokladnici pred automatom. */
   showBalance(cents, instant = false) {
     this.hud.setBalance(cents);
@@ -158,9 +171,15 @@ export class Game {
   }
 
   flash(text) {
-    this.hud.setStatus(text, this.busy);
+    // krátka správa; potom sa vráti pôvodný stav (napr. pokyn režimu), ak ho medzitým nič neprepísalo
+    const busy = () => this.modes?.busy ?? this.busy; // flash volajú aj skill režimy
+    if (!this.flashTimer) this.flashBase = this.hud.el.status.textContent;
+    this.hud.setStatus(text, busy());
     clearTimeout(this.flashTimer);
-    if (!this.busy) this.flashTimer = setTimeout(() => !this.busy && this.hud.setStatus('Pripravené'), 1800);
+    this.flashTimer = setTimeout(() => {
+      this.flashTimer = null;
+      if (this.hud.el.status.textContent === text) this.hud.setStatus(this.flashBase, busy());
+    }, 1800);
   }
 
   async spin() {
@@ -210,6 +229,9 @@ export class Game {
           ? `Mŕtvy dostih – ${ALGORITHMS[this.pick]} sa delí o prvé miesto`
           : `Stavil si na ${ALGORITHMS[this.pick]} · ${round.results[this.pick].expansions} expanzií by potreboval`,
       win: won,
+      results: round.results,
+      winners: round.winners,
+      note: 'Kniha bola vyžrebovaná v momente stávky, bludiská si nevidel – výsledok bol čistá náhoda.',
     });
     if (won) this.sfx.win(round.payout >= 5);
     else if (!refund) this.sfx.lose();

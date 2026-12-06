@@ -1,4 +1,4 @@
-# Maze Race – bludiskový slot
+# Maze Race – preteky algoritmov v bludisku
 
 Semestrálny projekt z predmetu **Počítačová grafika 1** (FEI TU v Košiciach), téma **bludisko**.
 
@@ -10,6 +10,34 @@ presvedčivo vsadený algoritmus vyhral. Matematika automatu (RTP **96 %**) je v
 nástrojom [Stake Engine math-sdk](https://github.com/engineio/math-sdk).
 
 > Hrá sa výhradne s virtuálnymi mincami bez akejkoľvek hodnoty – bez vkladov, nákupov a výberov.
+
+## Tri režimy: od náhody k skillu
+
+Vo všetkých režimoch sa vyberá jeden z troch algoritmov a pretekajú sa tie isté skutočné behy BFS, DFS a A\*.
+Líšia sa tým, **čo hráč vie pred rozhodnutím** – a tým aj tým, čo rozhoduje o výsledku:
+
+| Režim | Čo hráč vie | Čo rozhoduje | Odmena |
+|---|---|---|---|
+| **Slot** | nič – bludiská sa odhalia až po stávke | vyžrebovaná kniha math-sdk (náhoda) | výplata × vklad, RTP 96 % |
+| **Prognóza** | vidí všetky tri bludiská, 20 s na tip | schopnosť prečítať bludisko | body, séria trafených tipov |
+| **Architekt** | vidí bludiská a smie prestavať 3 hrany | pochopenie, ako algoritmy prehľadávajú | body podľa presvedčivosti víťazstva |
+
+**Prečo je slot hazard.** Výsledok kola je určený v momente stávky (kniha vybraná podľa váh lookup
+tabuľky), bludiská hráč nevidí, takže jeho rozhodnutie výsledok nijako neovplyvní. Prognóza je presne
+tá istá hra s otvorenými kartami – a ukazuje, že znalosť bludísk zvyšuje presnosť nad náhodných 33 %
+aj nad stratégiu „stále A\*“ (47 %). Panel to počíta priebežne.
+
+**Prognóza.** Valce odhalia bludiská, hráč má 20 s na tip. Body = úroveň víťazstva (120 – 500)
+× bonus algoritmu × séria (+25 % za každý trafený tip za sebou, max ×3) + 2 body za ušetrenú sekundu.
+Bonus algoritmu (BFS ×2,5, DFS ×1,5, A\* ×1) je približne opačný pomer k tomu, ako často algoritmus
+v náhodných kolách vyhráva (18 / 33 / 47 %, overuje `npm run verify`) – slepé „stále A\*“ sa neoplatí.
+
+**Architekt.** Hráč vyberie šampióna, potom klikaním na hrany medzi bunkami (na ľubovoľnej doske)
+prerazí stenu alebo postaví novú – najviac 3 úpravy, cieľ musí ostať dosiahnuteľný. Počty expanzií vidí
+až v pretekoch; po nich hra ukáže, ako by kolo dopadlo bez úprav. Body = úroveň víťazstva × bonus
+algoritmu + 60 za každú nevyužitú úpravu.
+
+Body zo skill režimov sa menia na mince (10 bodov = 1 minca) v tej istej pokladnici.
 
 ## Spustenie
 
@@ -28,8 +56,10 @@ HTML neotvárajte cez `file://` – hra načítava `public/math/maze_race.json` 
 
 | Vstup | Akcia |
 |---|---|
+| záložky Slot / Prognóza / Architekt | prepnutie režimu (nie počas kola) |
 | klik na kartu / **klik na valec** / `1` `2` `3` | výber algoritmu (Raycaster) |
-| tlačidlo, **klik na páku** alebo `Medzera` | stávka a točenie |
+| tlačidlo, **klik na páku** alebo `Medzera` | Slot: stávka a točenie · Prognóza: odhaliť bludiská · Architekt: odhaliť / spustiť preteky |
+| **klik na hranu medzi bunkami** (Architekt) | stena ↔ priechod; `Ctrl` `Z` vráti poslednú úpravu |
 | drž `Medzera` počas pretekov | 4× zrýchlenie |
 | myš (OrbitControls) | otáčanie, približovanie a posun kamery |
 | `←` `→` / `A` `D`, `W` `S` / `↑` `↓` | otáčanie a približovanie kamery z klávesnice |
@@ -43,11 +73,12 @@ HTML neotvárajte cez `file://` – hra načítava `public/math/maze_race.json` 
 |---|---|---|
 | C05 | `Scene`, `PerspectiveCamera`, `WebGLRenderer`, Mesh = Geometry + Material, `OrbitControls`, **skybox** (`CubeTexture` zo 6 plátien) | [src/scene/World.js](src/scene/World.js), [src/scene/textures.js](src/scene/textures.js) |
 | C06 | stav klávesnice v štýle THREEx (`KeyboardState.pressed()`), `update(delta)`, pohyb kamery vektormi (`Spherical`) | [src/input/KeyboardState.js](src/input/KeyboardState.js), `World.updateKeyboard()` |
-| C07 | `Raycaster`, prevod kurzora do NDC, zvýraznenie objektu pod kurzorom, klik | `World.updatePicking()` – valce a páka |
+| C07 | `Raycaster`, prevod kurzora do NDC, zvýraznenie objektu pod kurzorom, klik | `World.updatePicking()` – valce a páka; Architekt: neviditeľné sloty hrán (`InstancedMesh`, `instanceId` → hrana, `MazeReel.pickEdge()`) |
 | C08 | `AmbientLight`, `HemisphereLight`, `DirectionalLight`, `SpotLight` (reflektor nad víťazom), `PointLight` (hľadače, neóny); `MeshBasic/Lambert/Phong/Standard/Physical` materiály | `World.buildLights()`, [src/scene/MazeReel.js](src/scene/MazeReel.js), [src/scene/Cabinet.js](src/scene/Cabinet.js) |
 | C09 | import **OBJ + MTL** (`MTLLoader`, `OBJLoader`), `CatmullRomCurve3`, pohyb po krivke (`getPointAt`, `getTangentAt`), `TubeGeometry` | `World.loadRunner()`, `MazeReel.showPath()` / `runAlongPath()` |
 | C10 | tiene (`PCFShadowMap`, `castShadow` / `receiveShadow`), hmla (`Fog`) | steny vrhajú tiene do bludiska, mince a bežci na podlahu |
 | pokladnica | `LatheGeometry` (poháre), deformovaná `SphereGeometry` (kopa zlata), `InstancedMesh` (mince, tehly, drahokamy), `Points` (iskry, prach), dynamická `CanvasTexture` (počítadlo), `PointLight` v truhlici, interpolácia farieb materiálov | [src/scene/Treasury.js](src/scene/Treasury.js), `World.applyWealth()` |
+| Architekt | priesvitný náhľad steny (`MeshBasicMaterial`, `depthWrite: false`), `setColorAt` na `InstancedMesh` stien, ďalší `InstancedMesh` pre prerazené priechody, prepočet grafu a overenie priechodnosti | [src/game/ArchitectMode.js](src/game/ArchitectMode.js), `MazeReel.showGhost()` / `markEdits()` |
 | navyše | `InstancedMesh` (dlaždice, steny, žiarovky, mince), `CanvasTexture` (všetky textúry procedurálne), `CSS2DRenderer` (popisky), tone mapping, environment mapa, `THREE.Timer` | |
 
 **Pokladnica.** Zostatok mincí je v scéne viditeľný ako poklad pred automatom. Bohatstvo
@@ -69,13 +100,17 @@ src/
   core/maze.js             generátor bludiska, BFS / DFS / A*, výplatné úrovne (dvojča Python enginu)
   core/rgs.js              lokálny "RGS": výber kola podľa váh lookup tabuľky, overenie, RTP
   core/wallet.js           virtuálne mince v localStorage
+  core/skill.js            skill režimy: bodovanie, úpravy stien, priechodnosť, štatistiky hráča
   scene/World.js           renderer, kamera, svetlá, tiene, hmla, Raycaster, animácie, preteky
   scene/MazeReel.js        jeden valec: podstavec, doska, InstancedMesh dlaždice/steny, cesta, bežec
   scene/Cabinet.js         skriňa automatu, neónový nápis, žiarovky, páka
   scene/Coins.js           dážď mincí (fyzika)
   scene/Treasury.js        pokladnica: zostatok ako kopa zlata, hodnosť, pozlátenie sveta
   scene/textures.js        procedurálne textúry a skybox
-  game/Game.js             priebeh kola (stávka → točenie → preteky → výplata)
+  game/Game.js             režim Slot (stávka → točenie → preteky → výplata) + spoločné ovládanie
+  game/ForecastMode.js     režim Prognóza (odhalenie → 20 s na tip → preteky → body)
+  game/ArchitectMode.js    režim Architekt (odhalenie → úpravy stien → preteky → body)
+  game/Modes.js            prepínač režimov, medzera / 1–3 pre aktívny režim
   ui/Hud.js                tiket, výplatná a PAR tabuľka, história
 public/
   math/maze_race.json      export z math-sdk (váhy, úrovne, štatistiky) – 248 kB
@@ -85,7 +120,7 @@ math/
   scripts/build_math.sh    celý matematický pipeline
   scripts/export_web.py    overenie kníh, presné RTP, export pre web, PAR sheet
   output/                  výstup math-sdk: publish_files pre RGS, configy, PAR.md
-scripts/verify.mjs         JS ⇔ Python ⇔ knihy, RTP v pásme 94–98 %
+scripts/verify.mjs         JS ⇔ Python ⇔ knihy, RTP v pásme 94–98 %, frekvencie víťazstiev pre skill režimy
 ```
 
 ## Matematika a RTP (math-sdk)

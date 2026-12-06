@@ -120,6 +120,7 @@ export class World {
         o.userData.reel = r.index;
         this.pickables.push(o);
       }
+      r.base.userData.board = true; // doska s bludiskom (Architekt na nej upravuje steny)
     }
     this.cabinet.leverPickables.forEach((o) => {
       o.userData.lever = true;
@@ -212,6 +213,8 @@ export class World {
     el.addEventListener('pointerup', (e) => {
       if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
       down = null;
+      // aktívny režim môže klik spracovať sám (napr. Architekt mení steny)
+      if (this.onStageClick?.(this.hover, this.hoverHit)) return;
       if (this.hover?.lever) this.onLeverClick?.();
       else if (this.hover?.treasury) this.toggleTreasuryView();
       else if (this.hover?.reel !== undefined) this.onReelClick?.(this.hover.reel);
@@ -220,12 +223,14 @@ export class World {
 
   updatePicking() {
     let hit = null;
+    let first = null;
     if (this.pointerInside) {
       this.raycaster.setFromCamera(this.pointer, this.camera);
-      const [first] = this.raycaster.intersectObjects(this.pickables, false);
+      [first] = this.raycaster.intersectObjects(this.pickables, false);
       hit = first?.object.userData ?? null;
     }
     this.hover = hit;
+    this.hoverHit = first ?? null; // bod zásahu – Architekt z neho určí hranu bludiska
     this.reels.forEach((r) => (r.hovered = hit?.reel === r.index));
     this.cabinet.hoverLever = Boolean(hit?.lever);
     this.renderer.domElement.style.cursor = hit ? 'pointer' : '';
@@ -321,6 +326,8 @@ export class World {
 
   /** Ukážkový režim pred stávkou – pomalé prehľadávanie ukážkových bludísk. */
   attract(round) {
+    this.spot.intensity = 0;
+    this.cabinet.mode = 'idle';
     this.attractRound = round;
     this.attractTick = 0;
     round.mazes.forEach((m, i) => {
@@ -461,6 +468,7 @@ export class World {
     this.cabinet.update(dt, time);
     this.coins.update(dt);
     this.treasury.update(dt, time);
+    this.onFrame?.(dt, time);
     if (Math.abs(this.treasury.w - (this.appliedW ?? -1)) > 0.002) {
       this.appliedW = this.treasury.w;
       this.applyWealth(this.appliedW);
