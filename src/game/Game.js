@@ -58,10 +58,6 @@ export class Game {
     el.stake.addEventListener('change', () => this.setStake(this.stake));
     document.getElementById('stake-minus').addEventListener('click', () => this.setStake(this.stake - this.stakeStep(-1)));
     document.getElementById('stake-plus').addEventListener('click', () => this.setStake(this.stake + this.stakeStep(1)));
-    document.getElementById('presets').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-stake]');
-      if (b) this.setStake(Number(b.dataset.stake));
-    });
     document.getElementById('top-up').addEventListener('click', () => {
       this.wallet.topUp();
       this.showBalance(this.wallet.balance);
@@ -117,7 +113,6 @@ export class Game {
     if (this.busy) return;
     const s = Math.max(1, Math.min(MAX_STAKE, Math.floor(Number.isFinite(v) ? v : 1)));
     this.hud.el.stake.value = String(s);
-    for (const b of document.querySelectorAll('#presets button')) b.classList.toggle('active', Number(b.dataset.stake) === s);
     this.validateStake();
   }
 

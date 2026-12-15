@@ -40,7 +40,6 @@ export class ForecastMode {
       hints: $('fc-hints'),
       score: $('fc-score'),
       streak: $('fc-streak'),
-      best: $('fc-best'),
       acc: $('fc-acc'),
       history: $('fc-history'),
       countdown: $('countdown'),
@@ -59,7 +58,7 @@ export class ForecastMode {
     this.el.algos.innerHTML = ALGORITHMS.map(
       (name, i) => `<button class="algo" role="radio" aria-checked="false" data-pick="${i}" style="--algo:${ALGO_STYLE[i].color}">
         <span class="algo-badge">${name}</span>
-        <span><b>${name}</b><small>vyhráva ${pct(NATURAL_WIN[i])} náhodných kôl · klávesa ${i + 1}</small></span>
+        <span><b>${name}</b><small>vyhráva ${pct(NATURAL_WIN[i])} kôl</small></span>
         <span class="algo-max">body<strong>×${num(ALGO_BONUS[i])}</strong></span>
       </button>`,
     ).join('');
@@ -73,11 +72,10 @@ export class ForecastMode {
   renderStats() {
     const s = this.log.state;
     this.el.score.textContent = s.total.toLocaleString('sk-SK');
-    this.el.streak.textContent = `${s.streak} · ×${num(this.streakMult(s.streak))}`;
-    this.el.best.textContent = s.bestStreak;
+    this.el.streak.textContent = s.streak ? `${s.streak} · body ×${num(this.streakMult(s.streak))}` : '0';
     this.el.acc.innerHTML = s.rounds
-      ? `<b>${pct(this.log.accuracy)}</b> tvoja presnosť (${s.hits}/${s.rounds}) · stále A* ≈ ${pct(NATURAL_WIN[2])} · náhodný tip ≈ 33 %`
-      : 'Po prvých kolách tu uvidíš, či čítaš bludiská lepšie ako náhoda (33 %) a ako stratégia „stále A*“ (47 %).';
+      ? `Presnosť <b>${pct(this.log.accuracy)}</b> (${s.hits}/${s.rounds}) · tipovanie naslepo ≈ 33 %`
+      : '';
     this.el.history.innerHTML = s.history.length
       ? s.history
           .slice(0, 8)

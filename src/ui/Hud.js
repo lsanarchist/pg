@@ -55,7 +55,7 @@ export class Hud {
       const chance = 1 - p.lose - p.tie;
       return `<button class="algo" role="radio" aria-checked="false" data-pick="${i}" style="--algo:${ALGO_STYLE[i].color}">
         <span class="algo-badge">${ALGORITHMS[i]}</span>
-        <span><b>${ALGORITHMS[i]}</b><small>${DESCRIPTION[i]} · klávesa ${i + 1}</small><small class="algo-chance">šanca na výhru ${pct(chance, 0)}</small></span>
+        <span><b>${ALGORITHMS[i]}</b><small>${DESCRIPTION[i]}</small><small class="algo-chance">šanca na výhru ${pct(chance, 0)}</small></span>
         <span class="algo-max">výhra až<strong>${mult(max)}</strong></span>
       </button>`;
     }).join('');
@@ -116,7 +116,7 @@ export class Hud {
 
   setBusy(busy) {
     this.el.spin.disabled = busy;
-    for (const b of document.querySelectorAll('#algos .algo, .presets button, #stake-minus, #stake-plus, #top-up')) b.disabled = busy;
+    for (const b of document.querySelectorAll('#algos .algo, #stake-minus, #stake-plus, #top-up')) b.disabled = busy;
     this.el.stake.disabled = busy;
   }
 

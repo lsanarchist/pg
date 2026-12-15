@@ -456,25 +456,9 @@ kbd {
   background: var(--panel);
 }
 
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .panel h2 {
   margin: 0;
   font-size: 20px;
-}
-
-.pill {
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #1e2639;
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 1.2px;
-  font-weight: 700;
 }
 
 .eyebrow {
@@ -585,28 +569,6 @@ kbd {
   font-size: 18px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.presets {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.presets button {
-  padding: 6px 0;
-  border-radius: 8px;
-  background: var(--panel-2);
-  color: var(--muted);
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.presets button.active,
-.presets button:hover {
-  color: var(--text);
-  background: #232c43;
 }
 
 .error {
@@ -833,58 +795,65 @@ kbd {
   color: #3a4460;
 }
 
-.ladder {
-  margin: 10px 0 4px;
-  padding: 10px 12px;
-  border: 1px dashed var(--line);
-  border-radius: 12px;
-}
-
-.ladder p {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
+/* krátky popis režimu – jedna myšlienka namiesto odstavcov */
+.lead {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--muted);
 }
 
-.ladder p b {
+.lead b {
   color: var(--text);
 }
 
-.ladder-meter {
-  display: grid;
-  grid-template-columns: auto 1fr 1fr 1fr auto;
-  align-items: center;
-  gap: 4px;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
+.lead .link-inline {
+  display: inline;
+  margin-left: 2px;
+}
+
+/* doplnkové informácie sú zbalené – kto chce, rozbalí */
+details.more {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+details.more summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.ladder-meter span:first-child {
-  margin-right: 4px;
+details.more summary::-webkit-details-marker {
+  display: none;
 }
 
-.ladder-meter span:last-child {
-  margin-left: 4px;
+details.more summary::before {
+  content: '▸';
+  transition: transform 0.2s;
 }
 
-.ladder-meter i {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-  transition: background 0.3s;
+details.more[open] summary::before {
+  transform: rotate(90deg);
 }
 
-body[data-mode='slot'] .ladder-meter i:nth-of-type(1),
-body[data-mode='forecast'] .ladder-meter i:nth-of-type(-n + 2),
-body[data-mode='architect'] .ladder-meter i {
-  background: linear-gradient(90deg, var(--dfs), var(--bfs));
+details.more summary:hover {
+  color: var(--text);
 }
 
-body[data-mode='slot'] .ladder-meter i:nth-of-type(1) {
-  background: var(--danger);
+details.more summary span {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+details.more > :not(summary) {
+  margin-top: 10px;
 }
 
 .explain {
@@ -916,7 +885,7 @@ body[data-mode='slot'] .ladder-meter i:nth-of-type(1) {
 
 .score-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   margin-top: 12px;
 }
@@ -1140,14 +1109,12 @@ p.small {
   color: #c3c9d8;
   z-index: 2;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-.legend p {
-  margin: 0 0 2px;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
-  color: var(--muted);
+.stage:has(.race-hud:not([hidden])) .legend {
+  opacity: 1;
 }
 
 .legend span {

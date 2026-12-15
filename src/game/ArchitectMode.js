@@ -54,14 +54,13 @@ export class ArchitectMode {
       reset: $('ar-reset'),
       score: $('ar-score'),
       best: $('ar-best'),
-      rounds: $('ar-rounds'),
       history: $('ar-history'),
       editHint: $('ar-edit-hint'),
     };
     this.el.algos.innerHTML = ALGORITHMS.map(
       (name, i) => `<button class="algo" role="radio" aria-checked="false" data-pick="${i}" style="--algo:${ALGO_STYLE[i].color}">
         <span class="algo-badge">${name}</span>
-        <span><b>${name}</b><small>${DESCRIPTION[i]} · klávesa ${i + 1}</small></span>
+        <span><b>${name}</b><small>${DESCRIPTION[i]}</small></span>
         <span class="algo-max">body<strong>×${num(ALGO_BONUS[i])}</strong></span>
       </button>`,
     ).join('');
@@ -80,7 +79,6 @@ export class ArchitectMode {
     const s = this.log.state;
     this.el.score.textContent = s.total.toLocaleString('sk-SK');
     this.el.best.textContent = s.bestRound.toLocaleString('sk-SK');
-    this.el.rounds.textContent = s.rounds ? `${s.hits}/${s.rounds}` : '0';
     this.el.history.innerHTML = s.history.length
       ? s.history
           .slice(0, 8)
@@ -117,6 +115,7 @@ export class ArchitectMode {
     this.el.start.disabled = !(editing || phase === 'idle' || phase === 'done');
     this.el.startText.textContent = editing ? `Spustiť preteky · ${ALGORITHMS[this.pick]}` : phase === 'spinning' || phase === 'racing' ? 'Preteky bežia…' : 'Nové bludiská';
     this.el.editHint.hidden = !editing;
+    this.el.undo.parentElement.hidden = !editing; // Späť / Zrušiť len počas úprav
     if (!editing) for (const r of this.world.reels) r.showGhost(null);
     this.renderBudget();
   }
