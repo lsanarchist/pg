@@ -113,8 +113,6 @@ export class ForecastMode {
     this.world.onFrame = (dt) => this.frame(dt);
     this.world.setSelected(-1);
     this.renderStats();
-    this.hud.setStatus('Prognóza · odhaľ bludiská a tipni víťaza');
-    this.hud.el.roundLabel.textContent = `PROGNÓZA ${String(this.log.state.rounds + 1).padStart(3, '0')}`;
   }
 
   deactivate() {
@@ -127,7 +125,6 @@ export class ForecastMode {
 
   select(i) {
     if (this.phase !== 'choosing') {
-      if (this.phase === 'idle') this.game.flash('Najprv odhaľ bludiská – tip sa dáva, až keď ich vidíš');
       return;
     }
     this.sfx.click();
@@ -167,19 +164,14 @@ export class ForecastMode {
     for (const b of this.el.algos.querySelectorAll('.algo')) b.setAttribute('aria-checked', 'false');
     this.setPhase('spinning');
     const round = randomRace();
-    const no = this.log.state.rounds + 1;
-    this.hud.el.roundLabel.textContent = `PROGNÓZA ${String(no).padStart(3, '0')}`;
-    this.hud.setStatus('Valce odhaľujú bludiská…', true);
     await this.world.spin(round);
 
     this.setPhase('choosing');
-    this.hud.setStatus(`Prečítaj bludiská a tipni víťaza · ${THINK_TIME} s (1 / 2 / 3 alebo klik na valec)`, true);
     const { pick, left } = await this.waitForPick();
     this.world.setSelected(pick);
     for (const b of this.el.algos.querySelectorAll('.algo')) b.setAttribute('aria-checked', String(Number(b.dataset.pick) === pick));
 
     this.setPhase('racing');
-    this.hud.setStatus(pick >= 0 ? `Tip: ${ALGORITHMS[pick]} · preteky!` : 'Čas vypršal · preteky bez tipu', true);
     this.hud.showRace(true);
     await this.world.wait(0.3);
     await this.world.race(round);
@@ -218,6 +210,5 @@ export class ForecastMode {
     this.world.resetAfterRound();
     this.busy = false;
     this.setPhase('idle');
-    this.hud.setStatus(points ? `+${num(points / 10)} mincí do pokladnice · ďalšia prognóza?` : 'Ďalšia prognóza?');
   }
 }

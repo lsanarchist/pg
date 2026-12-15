@@ -32,9 +32,6 @@ export class Hud {
       spin: $('spin'),
       spinText: $('spin-text'),
       balance: $('balance'),
-      status: $('status-text'),
-      dot: $('status-dot'),
-      roundLabel: $('round-label'),
       rtpValue: $('rtp-value'),
       rtpCheck: $('rtp-check'),
       history: $('history'),
@@ -103,11 +100,6 @@ export class Hud {
     });
     rows.push('</tbody>');
     $('par-table').innerHTML = rows.join('');
-  }
-
-  setStatus(text, busy = false) {
-    this.el.status.textContent = text;
-    this.el.dot.classList.toggle('busy', busy);
   }
 
   setBalance(cents) {

@@ -85,6 +85,7 @@ kbd {
 }
 
 .brand {
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -119,46 +120,6 @@ kbd {
   stroke: #142010;
   stroke-width: 3.4;
   stroke-linecap: square;
-}
-
-.round-status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-right: auto;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.round-status strong {
-  color: var(--text);
-  font-size: 13px;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bfs);
-  box-shadow: 0 0 10px var(--bfs);
-}
-
-.status-dot.busy {
-  background: var(--astar);
-  box-shadow: 0 0 10px var(--astar);
-  animation: pulse 0.8s infinite alternate;
-}
-
-.status-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--line);
-}
-
-@keyframes pulse {
-  to {
-    opacity: 0.35;
-  }
 }
 
 .top-actions {
@@ -1314,10 +1275,6 @@ code {
   .top-actions .ghost[data-open='about-dialog'] {
     display: none;
   }
-  .round-status #round-label,
-  .status-sep {
-    display: none;
-  }
 }
 
 @media (max-width: 980px) {
@@ -1363,7 +1320,6 @@ code {
   .reel-count {
     font-size: 10px;
   }
-  .round-status,
   .top-actions .ghost[data-open='math-dialog'] {
     display: none;
   }

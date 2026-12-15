@@ -49,7 +49,6 @@ export class Modes {
   switch(name, { initial = false } = {}) {
     if (!Object.hasOwn(this.controllers, name) || name === this.current) return;
     if (this.busy) {
-      this.controllers.slot.flash('Najprv dohraj kolo, potom prepni režim');
       return;
     }
     this.active?.deactivate();

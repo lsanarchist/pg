@@ -128,8 +128,6 @@ export class ArchitectMode {
     this.world.onFrame = () => this.frame();
     this.world.setSelected(this.pick);
     this.renderStats();
-    this.hud.setStatus('Architekt · vyber šampióna a odhaľ bludiská');
-    this.hud.el.roundLabel.textContent = `STAVBA ${String(this.log.state.rounds + 1).padStart(3, '0')}`;
   }
 
   deactivate() {
@@ -200,7 +198,6 @@ export class ArchitectMode {
     if (!h) return Boolean(hover?.board); // stred bunky nič nerobí; podstavec ďalej vyberá šampióna
     const p = this.probe(h.reel, h.edge);
     if (p.kind === 'bad') {
-      this.game.flash(p.reason);
       this.sfx.lose();
       return true;
     }
@@ -225,7 +222,6 @@ export class ArchitectMode {
     const e = this.edits[idx];
     const maze = this.round.mazes[e.reel];
     if (!this.keepsSolvable(maze, e.edge)) {
-      this.game.flash('Túto úpravu teraz nejde vrátiť – cieľ by sa odrezal. Skús „Zrušiť všetko“.');
       return false;
     }
     toggleWall(maze, e.edge);
@@ -271,13 +267,10 @@ export class ArchitectMode {
     this.setPhase('spinning');
     this.round = randomRace();
     this.original = this.round.mazes.map(cloneMaze);
-    this.hud.el.roundLabel.textContent = `STAVBA ${String(this.log.state.rounds + 1).padStart(3, '0')}`;
-    this.hud.setStatus('Valce odhaľujú bludiská…', true);
     await this.world.spin(this.round);
     for (const r of this.world.reels) r.countEl.textContent = edits(0);
     this.busy = false;
     this.setPhase('edit');
-    this.hud.setStatus(`Klikaj na hrany medzi bunkami · ${BUDGET} úpravy · potom medzera alebo páka`);
   }
 
   async race() {
@@ -291,7 +284,6 @@ export class ArchitectMode {
       r.setMaze(race.mazes[i], race.results[i]);
       r.markEdits(this.edits.filter((e) => e.reel === i));
     });
-    this.hud.setStatus(`Šampión ${ALGORITHMS[pick]} · ${edits(used)} · preteky!`, true);
     this.hud.showRace(true);
     await this.world.wait(0.3);
     await this.world.race(race);
@@ -327,6 +319,5 @@ export class ArchitectMode {
     this.world.resetAfterRound();
     this.busy = false;
     this.setPhase('done');
-    this.hud.setStatus(points ? `+${num(points / 10)} mincí do pokladnice · ďalšia stavba?` : 'Ďalšia stavba?');
   }
 }

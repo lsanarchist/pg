@@ -18,7 +18,6 @@ export class Game {
     this.wallet = new Wallet();
     this.hud = new Hud(model);
     this.busy = false;
-    this.roundNo = this.wallet.state.rounds;
     this.pick = Number(localStorage.getItem(PICK_KEY) ?? 2);
     if (!(this.pick >= 0 && this.pick <= 2)) this.pick = 2;
 
@@ -37,8 +36,6 @@ export class Game {
     this.world.onLeverClick = () => this.spin();
     this.select(this.pick, { silent: true });
     this.validateStake();
-    this.hud.setStatus('Slot · vyber algoritmus a potiahni páku');
-    this.hud.el.roundLabel.textContent = `KOLO ${String(this.roundNo + 1).padStart(3, '0')}`;
   }
 
   deactivate() {}
@@ -89,7 +86,6 @@ export class Game {
         this.world.toggleTreasuryView();
       } else if (e.code === 'KeyC') {
         this.world.autoCamera = !this.world.autoCamera;
-        this.flash(this.world.autoCamera ? 'Auto-kamera zapnutá' : 'Auto-kamera vypnutá – kamera je len tvoja');
       } else if (slot && (e.key === '+' || e.code === 'NumpadAdd')) {
         this.setStake(this.stake + this.stakeStep(1));
       } else if (slot && (e.key === '-' || e.code === 'NumpadSubtract')) {
@@ -162,19 +158,6 @@ export class Game {
       this.world.coins.burst(this.world.treasury.top, 70);
       this.sfx.win(false);
     }
-    this.flash(up ? `Nová hodnosť: ${rank.name} ★` : `Pokles hodnosti: ${rank.name}`);
-  }
-
-  flash(text) {
-    // krátka správa; potom sa vráti pôvodný stav (napr. pokyn režimu), ak ho medzitým nič neprepísalo
-    const busy = () => this.modes?.busy ?? this.busy; // flash volajú aj skill režimy
-    if (!this.flashTimer) this.flashBase = this.hud.el.status.textContent;
-    this.hud.setStatus(text, busy());
-    clearTimeout(this.flashTimer);
-    this.flashTimer = setTimeout(() => {
-      this.flashTimer = null;
-      if (this.hud.el.status.textContent === text) this.hud.setStatus(this.flashBase, busy());
-    }, 1800);
   }
 
   async spin() {
@@ -194,18 +177,14 @@ export class Game {
     this.hud.setBusy(true);
     this.hud.hideResult();
     this.hud.highlightTier(null);
-    this.roundNo += 1;
-    this.hud.el.roundLabel.textContent = `KOLO ${String(this.roundNo).padStart(3, '0')} · KNIHA #${round.id}`;
 
     // Výsledok je daný už pri stávke (ako na RGS); animácia ho iba prehrá.
     const before = this.wallet.balance;
     const payoutCents = this.wallet.settle(round, stake);
     this.showBalance(before - stake * 100);
 
-    this.hud.setStatus(`Stávka ${stake} na ${ALGORITHMS[this.pick]} · valce sa točia…`, true);
     await this.world.spin(round);
 
-    this.hud.setStatus('Preteky! Drž medzeru pre zrýchlenie', true);
     this.hud.showRace(true);
     await this.world.wait(0.35);
     await this.world.race(round);
@@ -240,6 +219,5 @@ export class Game {
     this.busy = false;
     this.hud.setBusy(false);
     this.validateStake();
-    this.hud.setStatus('Pripravené · ďalšie kolo?');
   }
 }
