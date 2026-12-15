@@ -102,14 +102,6 @@ kbd {
   padding: 0 2px;
 }
 
-.brand small {
-  display: block;
-  font-size: 8px;
-  letter-spacing: 2px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
 .brand-mark {
   width: 36px;
   height: 36px;
@@ -1371,7 +1363,6 @@ code {
   .reel-count {
     font-size: 10px;
   }
-  .brand small,
   .round-status,
   .top-actions .ghost[data-open='math-dialog'] {
     display: none;
